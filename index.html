@@ -250,6 +250,7 @@ body.nogl .replay{right:var(--edge)}
 <script type="module">
 import * as THREE from './assets/three.module.min.js';
 
+const REGION_VOL = 0.6;   // region films play at 60% volume
 const REGIONS = [
   {code:'T1', city:'İzmir',          hazard:'Heatwave',        lat:38.42,  lon:27.14,   video:'video/izmir.mp4'},
   {code:'T2', city:'Los Angeles',    hazard:'Mega-drought',    lat:34.05,  lon:-118.24, video:'video/northamerica.mp4'},
@@ -445,7 +446,7 @@ let hoverTo=-1;
 
 // ---------- video player ----------
 const player=$('#player');
-REGIONS.forEach(r=>{ const v=document.createElement('video'); v.src=r.video; v.preload='none'; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('aria-label',`${r.city}, ${r.hazard}, 2085`); player.appendChild(v); r.v=v; v.addEventListener('ended',()=>{ if(state==='video') exitDive(); }); });
+REGIONS.forEach(r=>{ const v=document.createElement('video'); v.src=r.video; v.preload='none'; v.volume=REGION_VOL; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('aria-label',`${r.city}, ${r.hazard}, 2085`); player.appendChild(v); r.v=v; v.addEventListener('ended',()=>{ if(state==='video') exitDive(); }); });
 
 // ---------- whoosh (procedural) ----------
 let actx=null;
@@ -653,8 +654,8 @@ function frame(now){
   } else if(anim && anim.kind==='exit'){
     const t=(now-anim.t0)/1000;
     cloudsOut(t);
-    if(t<0.95){ const v=REGIONS[cur].v; v.volume=clamp(1-t/0.9,0,1); }
-    if(t>=0.95 && !anim.swapped){ anim.swapped=true; const v=REGIONS[cur].v; v.pause(); v.volume=1; player.classList.remove('show'); player.style.opacity='0'; camDist=DIVE_DIST*1.15; anim.d0=camDist; }
+    if(t<0.95){ const v=REGIONS[cur].v; v.volume=REGION_VOL*clamp(1-t/0.9,0,1); }
+    if(t>=0.95 && !anim.swapped){ anim.swapped=true; const v=REGIONS[cur].v; v.pause(); v.volume=REGION_VOL; player.classList.remove('show'); player.style.opacity='0'; camDist=DIVE_DIST*1.15; anim.d0=camDist; }
     if(anim.swapped){ const k=easeIO((t-0.95)/1.6); camDist=anim.d0+(HERO_DIST-anim.d0)*k; pitch += (0.32-pitch)*Math.min(dt*1.2,1)*k; }
     if(t>=2.4 && ui.classList.contains('hide')){ ui.classList.remove('hide'); marksEl.classList.remove('hide'); }
     if(t>=2.7){ anim=null; state='hero'; setClouds(OUT.map(()=>({o:0,s:1,dx:0})),0); zoomBias=0; if(cur>=0) REGIONS[cur].chip.focus({preventScroll:true}); }
