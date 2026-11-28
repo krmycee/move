@@ -82,7 +82,15 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .bar{position:fixed;left:0;bottom:0;height:3px;width:100%;z-index:6;background:rgba(255,255,255,.08);opacity:0;transition:opacity .4s}
 .bar.show{opacity:1}
 .bar i{display:block;height:100%;width:0;background:var(--lime);box-shadow:0 0 10px var(--lime)}
-.intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px var(--edge);background:radial-gradient(ellipse at center,#0b1220,#05080f 70%);transition:opacity 1.1s ease,visibility 1.1s}
+.intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px var(--edge);background:radial-gradient(ellipse at center,rgba(5,8,15,.5),rgba(5,8,15,.86) 72%);transition:opacity 1.1s ease,visibility 1.1s}
+.boot{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:var(--ink);transition:opacity .6s ease,visibility .6s}
+.boot.gone{opacity:0;visibility:hidden}
+.cine-sound{position:absolute;left:var(--edge);top:var(--top);min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(5,8,15,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--fg);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:border-color .2s,transform .2s var(--ease),opacity .3s}
+.cine-sound svg{width:16px;height:16px}
+.cine-sound:hover{border-color:var(--lime)}
+.cine-sound:active{transform:scale(.97)}
+.cine-sound[aria-pressed="true"]{opacity:0;pointer-events:none}
+.cine-sound:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 .intro.gone{opacity:0;visibility:hidden}
 .intro .in{text-align:center;display:grid;justify-items:center;gap:18px;max-width:640px}
 .intro svg{width:120px;height:auto}
@@ -126,9 +134,9 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 <div class="still" aria-hidden="true"></div>
 <canvas id="gl" role="img" aria-label="Night-side globe with six marked disaster regions. Drag to turn it."></canvas>
 
-<div class="marks" id="marks"></div>
+<div class="marks hide" id="marks"></div>
 
-<div class="ui" id="ui">
+<div class="ui hide" id="ui">
   <div class="logo glass" aria-label="MOVE logo" role="img">
     <div class="frost"></div>
     <svg viewBox="0 0 88 66" aria-hidden="true">
@@ -170,17 +178,19 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 <div class="cine" id="cine" aria-hidden="true">
   <video id="cineV" playsinline preload="auto"></video>
   <p class="line" id="cineLine" aria-live="polite"></p>
+  <button class="cine-sound" id="cineSound" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5c1 .7 1.5 1.5 1.5 2.5s-.5 1.8-1.5 2.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>Sound on</button>
   <button class="cine-skip" id="cineSkip" type="button">Skip intro</button>
   <i class="cbar" id="cineBar"></i>
 </div>
 
-<div class="intro" id="intro">
+<div class="boot" id="boot" aria-hidden="true"><div class="load"><i id="loadBar"></i></div></div>
+
+<div class="intro gone" id="intro">
   <div class="in">
     <svg viewBox="0 0 88 66" aria-hidden="true"><use href="#logoShape"/></svg>
     <p class="tag">Forward Feels Different.</p>
     <h2>move.</h2>
-    <button class="enter" id="enter" type="button" disabled aria-describedby="load"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>Start the story</button>
-    <div class="load" aria-hidden="true"><i id="loadBar"></i></div>
+    <button class="enter" id="enter" type="button" disabled>Open the map</button>
     <span class="vh" id="load" role="status">Loading</span>
   </div>
 </div>
@@ -251,11 +261,11 @@ const loadEl = $('#load'), enterBtn = $('#enter');
 // the start button waits for the globe textures and enough of the intro film to play through
 let texP=0, filmP=0, texDone=false, filmDone=false;
 const loadBar=$('#loadBar');
+let filmStarted=false, introShown=false;
 function loadTick(){
-  loadBar.style.width=(Math.round((texP*.6+filmP*.4)*100))+'%';
-  if(texDone && filmDone && enterBtn.disabled){
-    enterBtn.disabled=false; loadEl.textContent='Ready'; loadBar.parentElement.classList.add('done'); enterBtn.focus({preventScroll:true});
-  }
+  loadBar.style.width=(Math.round(filmP*100))+'%';
+  if(filmDone && !filmStarted){ filmStarted=true; startFilm(); }
+  if(texDone && enterBtn.disabled){ enterBtn.disabled=false; loadEl.textContent='Ready'; if(introShown) enterBtn.focus({preventScroll:true}); }
 }
 manager.onProgress = (u,l,t)=>{ texP=l/t; loadTick(); };
 manager.onLoad = ()=>{ texP=1; texDone=true; loadTick(); };
@@ -440,10 +450,12 @@ function playCine(key, onDone){
   cineV.setAttribute('aria-label',cineCfg.label); cineSkip.textContent=cineCfg.skip;
   cineLine.textContent=''; cineLine.classList.remove('on'); cineBar.style.width='0';
   cine.classList.add('show'); cine.setAttribute('aria-hidden','false');
-  cineV.currentTime=0; cineV.muted=false;
-  cineV.play().catch(()=>{ cineV.muted=true; cineV.play().catch(()=>endCine()); });
-  cineSkip.focus({preventScroll:true});
+  cineV.currentTime=0; cineV.muted=false; setSound(true);
+  cineV.play().catch(()=>{ cineV.muted=true; setSound(false); cineV.play().catch(()=>endCine()); });
 }
+const cineSound=$('#cineSound');
+function setSound(on){ cineSound.setAttribute('aria-pressed',String(on)); }
+cineSound.addEventListener('click',()=>{ cineV.muted=false; setSound(true); try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){} });
 function endCine(){
   if(!cineDone) return;
   const done=cineDone; cineDone=null;
@@ -472,7 +484,7 @@ function endDist(){
 function homeView(){ const h=rotFor(REGIONS[0].lat,REGIONS[0].lon); yaw=h.yaw; pitch=h.pitch*.6; camDist=endDist(); }
 function startGlobe(){ homeView(); anim={kind:'intro', t0:performance.now(), d0:camDist}; }
 if (location.hash==='#endframe') {   // clean still of the hand-off frame, used as the film's end frame
-  $('#intro').classList.add('gone'); state='frame'; ui.classList.add('hide'); marksEl.classList.add('hide'); setTimeout(homeView,0);
+  $('#boot').classList.add('gone'); filmStarted=true; state='frame'; setTimeout(homeView,0);
 }
 
 // pause / resume the globe's own motion (idle spin + marker pulses)
@@ -489,9 +501,19 @@ $('#enter').addEventListener('click',()=>{
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){}
   // unlock all videos for later sound playback
   REGIONS.forEach(r=>{ const v=r.v; v.muted=true; const p=v.play(); if(p) p.then(()=>{v.pause(); v.currentTime=0; v.muted=false;}).catch(()=>{v.muted=false;}); });
-  state='story';
-  playCine('intro', startGlobe);
+  startGlobe();
 });
+
+// first thing on the site: the film; when it ends the start screen appears over the globe it lands on
+function startFilm(){
+  $('#boot').classList.add('gone'); state='story';
+  playCine('intro', showStart);
+}
+function showStart(){
+  homeView(); state='intro'; introShown=true;
+  $('#intro').classList.remove('gone');
+  if(!enterBtn.disabled) enterBtn.focus({preventScroll:true});
+}
 
 // ---------- loop ----------
 function resize(){ const w=innerWidth,h=innerHeight; if(GL) renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov = w/h<0.8? 58:38; camera.updateProjectionMatrix(); }
