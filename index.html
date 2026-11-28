@@ -88,12 +88,15 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .intro svg{width:120px;height:auto}
 .intro .tag{color:var(--mut);letter-spacing:.2em;text-transform:uppercase;font-size:12px}
 .intro h2{font-family:'Ortaen',Archivo,system-ui,sans-serif;font-weight:400;font-size:clamp(56px,7vw,96px);letter-spacing:.01em;line-height:1}
-.intro .fact{font-size:clamp(16px,1.4vw,19px);line-height:1.45;color:rgba(233,236,242,.86);max-width:34ch}
 .enter{margin-top:10px;appearance:none;font:inherit;font-weight:700;font-stretch:115%;letter-spacing:.16em;text-transform:uppercase;font-size:13px;color:#05080f;background:var(--lime);border:0;border-radius:999px;min-height:48px;padding:14px 30px;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s;box-shadow:0 0 0 rgba(187,208,10,0)}
 .enter:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(187,208,10,.35)}
 .enter:active{transform:translateY(0) scale(.97);box-shadow:none}
 .enter[disabled]{opacity:.45;cursor:wait;transform:none;box-shadow:none}
-.load{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase;min-height:1em}
+.load{width:140px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .6s}
+.load i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s ease}
+.load.done{opacity:0}
+.enter{display:inline-flex;align-items:center;gap:10px}
+.enter svg{width:13px;height:13px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .row .hint{text-align:left}
 .launch{appearance:none;flex:none;font:inherit;font-weight:700;font-stretch:115%;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--ink);background:var(--lime);border:0;border-radius:999px;min-height:44px;padding:12px 22px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
@@ -185,9 +188,9 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
     <svg viewBox="0 0 88 66" aria-hidden="true"><use href="#logoShape"/></svg>
     <p class="tag">Forward Feels Different.</p>
     <h2>move.</h2>
-    <p class="fact">An interactive map of six regions people leave every season, 2085</p>
-    <button class="enter" id="enter" type="button" disabled>Open the map</button>
-    <div class="load" id="load" role="status">Loading the planet…</div>
+    <button class="enter" id="enter" type="button" disabled aria-describedby="load"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>Start the story</button>
+    <div class="load" aria-hidden="true"><i id="loadBar"></i></div>
+    <span class="vh" id="load" role="status">Loading</span>
   </div>
 </div>
 
@@ -254,8 +257,17 @@ scene.add(globe);
 const manager = new THREE.LoadingManager();
 const loader = new THREE.TextureLoader(manager);
 const loadEl = $('#load'), enterBtn = $('#enter');
-manager.onProgress = (u,l,t)=>{ loadEl.textContent = `Loading the planet… ${Math.round(l/t*100)}%`; };
-manager.onLoad = ()=>{ loadEl.textContent = 'Ready'; enterBtn.disabled = false; enterBtn.focus(); };
+// the start button waits for the globe textures and enough of the intro film to play through
+let texP=0, filmP=0, texDone=false, filmDone=false;
+const loadBar=$('#loadBar');
+function loadTick(){
+  loadBar.style.width=(Math.round((texP*.6+filmP*.4)*100))+'%';
+  if(texDone && filmDone && enterBtn.disabled){
+    enterBtn.disabled=false; loadEl.textContent='Ready'; loadBar.parentElement.classList.add('done'); enterBtn.focus({preventScroll:true});
+  }
+}
+manager.onProgress = (u,l,t)=>{ texP=l/t; loadTick(); };
+manager.onLoad = ()=>{ texP=1; texDone=true; loadTick(); };
 
 const tNight = loader.load('assets/earth-night.jpg');
 const tWater = loader.load('assets/earth-water.jpg');
@@ -426,10 +438,17 @@ const CINE = {
            lines:[[0.4,3.2,'Individuals, families and communities board together.'],[3.8,6.4,'From the departure hub to low Earth orbit.'],[7.0,9.7,'The main base keeps them safe through the season.']]},
 };
 const cine=$('#cine'), cineV=$('#cineV'), cineLine=$('#cineLine'), cineSkip=$('#cineSkip'), cineBar=$('#cineBar');
+cineV.preload='auto'; cineV.src=CINE.intro.src;
+const filmReady=()=>{ filmP=1; filmDone=true; loadTick(); };
+cineV.addEventListener('canplaythrough',filmReady,{once:true});
+cineV.addEventListener('progress',()=>{ try{ if(cineV.duration && cineV.buffered.length){ filmP=Math.min(1,cineV.buffered.end(cineV.buffered.length-1)/cineV.duration); loadTick(); } }catch(e){} });
+cineV.addEventListener('error',filmReady,{once:true});
+setTimeout(filmReady,12000);   // slow connection: don't hold the start button forever
 let cineDone=null, cineCfg=null;
 function playCine(key, onDone){
   cineCfg=CINE[key]; cineDone=onDone;
-  cineV.src=cineCfg.src; cineV.setAttribute('aria-label',cineCfg.label); cineSkip.textContent=cineCfg.skip;
+  if(!cineV.src.endsWith(cineCfg.src)) cineV.src=cineCfg.src;
+  cineV.setAttribute('aria-label',cineCfg.label); cineSkip.textContent=cineCfg.skip;
   cineLine.textContent=''; cineLine.classList.remove('on'); cineBar.style.width='0';
   cine.classList.add('show'); cine.setAttribute('aria-hidden','false');
   cineV.currentTime=0; cineV.muted=false;
@@ -444,6 +463,7 @@ function endCine(){
 }
 cineV.addEventListener('timeupdate',()=>{
   if(!cineCfg || !cineV.duration) return;
+  if(cineCfg===CINE.intro && cineV.duration-cineV.currentTime<0.35){ endCine(); return; }
   const f=cineV.currentTime/cineV.duration; cineBar.style.width=(f*100).toFixed(2)+'%';
   const t=cineV.currentTime, hit=cineCfg.lines.find(([a,b])=>t>=a && t<b);
   if(hit){ if(cineLine.textContent!==hit[2]){ cineLine.classList.remove('on'); cineLine.textContent=hit[2]; void cineLine.offsetWidth; } cineLine.classList.add('on'); }
@@ -455,10 +475,15 @@ cineSkip.addEventListener('click',endCine);
 addEventListener('keydown',e=>{ if(e.key==='Escape' && cine.classList.contains('show')) endCine(); });
 
 // the intro film ends on this exact view (İzmir facing the camera), so the cut to the live globe is invisible
-function homeView(){ const h=rotFor(REGIONS[0].lat,REGIONS[0].lon); yaw=h.yaw; pitch=h.pitch*.6; camDist=END_DIST; }
-function startGlobe(){ homeView(); anim={kind:'intro', t0:performance.now(), d0:END_DIST}; whoosh(2.2,0,.35); }
+// the film is shown with object-fit:cover, so its globe scales with the covered video height
+function endDist(){
+  const W=innerWidth, H=innerHeight, Hv=Math.max(H, W*9/16);
+  return END_DIST*(H/Hv)*Math.tan(19*Math.PI/180)/Math.tan(camera.fov*Math.PI/360);
+}
+function homeView(){ const h=rotFor(REGIONS[0].lat,REGIONS[0].lon); yaw=h.yaw; pitch=h.pitch*.6; camDist=endDist(); }
+function startGlobe(){ homeView(); anim={kind:'intro', t0:performance.now(), d0:camDist}; }
 if (location.hash==='#endframe') {   // clean still of the hand-off frame, used as the film's end frame
-  $('#intro').classList.add('gone'); homeView(); state='frame'; ui.classList.add('hide'); marksEl.classList.add('hide');
+  $('#intro').classList.add('gone'); state='frame'; ui.classList.add('hide'); marksEl.classList.add('hide'); setTimeout(homeView,0);
 }
 const launchBtn=$('#launch');
 launchBtn.addEventListener('click',()=>{
