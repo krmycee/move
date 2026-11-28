@@ -334,7 +334,8 @@ globe.add(cloudMesh);
 
 // 'look' blends the globe from the film's last frame (thick halo, fewer stars: 0)
 // to the map's own look (thin realistic limb, fuller star field: 1) during the opening dolly
-let look = 0;
+let look = 0, lookFrom = 0, lookT0 = -1;   // lookT0: start time of the 1.6 s ease to the map look
+function easeLook(){ lookFrom = look; lookT0 = performance.now(); }
 const atmo = new THREE.Mesh(new THREE.SphereGeometry(1.2,96,96), new THREE.ShaderMaterial({
   side:THREE.BackSide, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false,
   uniforms:{ amt:{value:0} },
@@ -362,12 +363,49 @@ const ATMO_FILM = 1, ATMO_REAL = 1.045/1.2;   // halo radius: 1.2 in the film, a
       void main(){
         float f=fract(s*7.), big=step(.985,s);                               // a few brighter stars
         a=mix(.2+.6*f, .3+.7*f, amt); a=mix(a,1.,big*amt); a*=mix(1.,amt,e);
+        float tw=step(.68,fract(s*13.));                                       // about a third of the stars twinkle
+        a*=1.-amt*tw*.55*(.5+.5*sin(t*(.5+s*1.3)+s*97.));
         gl_PointSize=mix(1.+s*1.8, (1.1+s*1.9)*(1.+big*.8)*dpr, amt);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:`varying float a; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(vec3(.85,.9,1.),a*smoothstep(.5,.0,d)); }`});
   // the film only showed about half of the stars: the extra half fades in with 'look'
   scene.add(new THREE.Points(g, starMat));
 }
+
+// ---------- shooting star ----------
+let skyClock = 0;
+const shoot = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, uniforms:{ alpha:{value:0} },
+  vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+  fragmentShader:`uniform float alpha; varying vec2 vUv; void main(){
+    float along=pow(vUv.x,2.6), across=1.-smoothstep(0.,.5,abs(vUv.y-.5));
+    gl_FragColor=vec4(vec3(.85,.92,1.), along*across*alpha); }`
+}));
+shoot.visible=false; scene.add(shoot);
+let shootNext = 4, shootT = -1, shootDur = .9; const shootP = new THREE.Vector3(), shootD = new THREE.Vector3();
+function updateShootingStar(now, dt){
+  if(shootT<0){
+    if(state==='hero' && look>.99 && !paused && !reduce && !document.hidden){
+      shootNext -= dt;
+      if(shootNext<=0){
+        const z=-30, hh=(camDist-z)*Math.tan(camera.fov*Math.PI/360), hw=hh*camera.aspect;
+        shootP.set((Math.random()*1.4-.7)*hw, (Math.random()*.5+.35)*hh*(Math.random()<.5?1:-1), z);
+        const ang=(Math.random()<.5?-1:1)*(.35+Math.random()*.5) + (shootP.x>0?Math.PI:0);
+        shootD.set(Math.cos(ang), -Math.abs(Math.sin(ang)), 0).normalize();
+        shootDur=.7+Math.random()*.5; shootT=0; shoot.visible=true;
+        shoot.rotation.set(0,0,Math.atan2(shootD.y,shootD.x));
+      }
+    }
+    return;
+  }
+  shootT += dt/shootDur;
+  const travel=hwAt(-30)*.55, len=hwAt(-30)*.22;
+  shoot.position.copy(shootP).addScaledVector(shootD, travel*shootT);
+  shoot.scale.set(len*(.4+.6*Math.min(1,shootT*3)), hwAt(-30)*.006, 1);
+  shoot.material.uniforms.alpha.value = Math.sin(Math.PI*Math.min(1,shootT))*.9;
+  if(shootT>=1){ shootT=-1; shoot.visible=false; shootNext = 6+Math.random()*8; }
+}
+function hwAt(z){ return (camDist-z)*Math.tan(camera.fov*Math.PI/360)*camera.aspect; }
 
 // ---------- geo ----------
 function latLonToVec(lat,lon,r=1){
@@ -571,7 +609,7 @@ $('#replay').addEventListener('click',()=>{
   playCine('intro', showStart);
 });
 function showStart(){
-  homeView(); look=0; state='intro'; introShown=true;
+  homeView(); look=0; easeLook(); state='intro'; introShown=true;
   $('#intro').classList.remove('gone');
   if(!enterBtn.disabled) enterBtn.focus({preventScroll:true});
 }
@@ -585,11 +623,14 @@ const sp1=document.getElementById('sp1'), sp2=document.getElementById('sp2'), sp
 let last=performance.now();
 function frame(now){
   const dt=Math.min((now-last)/1000,.05); last=now;
-  scene.children.forEach(o=>{ if(o.material && o.material.uniforms && o.material.uniforms.t) o.material.uniforms.t.value=now/1000; });
+  if(!paused && !reduce) skyClock += dt;
+  starMat.uniforms.t.value = skyClock;
+  if(lookT0>=0){ const u=Math.min(1,(now-lookT0)/1600); look = lookFrom+(1-lookFrom)*(u*u*(3-2*u)); if(u>=1) lookT0=-1; }
+  updateShootingStar(now, dt);
 
   if(anim && anim.kind==='intro'){
     const t=(now-anim.t0)/1000, k=easeIO(t/2.6);
-    camDist = anim.d0 + (HERO_DIST-anim.d0)*k; look = k;
+    camDist = anim.d0 + (HERO_DIST-anim.d0)*k;
     if(t>=2.6){ anim=null; state='hero'; ui.classList.remove('hide'); marksEl.classList.remove('hide'); marksEl.classList.add('live'); }
   } else if(anim && anim.kind==='dive'){
     const t=(now-anim.t0)/1000;
