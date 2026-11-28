@@ -94,6 +94,22 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .enter:active{transform:translateY(0) scale(.97);box-shadow:none}
 .enter[disabled]{opacity:.45;cursor:wait;transform:none;box-shadow:none}
 .load{font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase;min-height:1em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.row .hint{text-align:left}
+.launch{appearance:none;flex:none;font:inherit;font-weight:700;font-stretch:115%;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--ink);background:var(--lime);border:0;border-radius:999px;min-height:44px;padding:12px 22px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
+.launch svg{width:14px;height:14px}
+.launch:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(187,208,10,.35)}
+.launch:active{transform:translateY(0) scale(.97);box-shadow:none}
+.launch:focus-visible,.cine-skip:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.cine{position:fixed;inset:0;z-index:9;background:#000;opacity:0;visibility:hidden;transition:opacity .8s ease,visibility .8s}
+.cine.show{opacity:1;visibility:visible}
+.cine video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cine .line{position:absolute;left:var(--edge);right:var(--edge);bottom:clamp(64px,12vh,120px);text-align:center;font-stretch:125%;font-weight:700;font-size:clamp(22px,3vw,42px);line-height:1.15;color:#fff;text-shadow:0 2px 24px rgba(0,0,0,.7);opacity:0;transform:translateY(8px);transition:opacity .6s ease,transform .6s var(--ease)}
+.cine .line.on{opacity:1;transform:none}
+.cine-skip{position:absolute;right:var(--edge);top:var(--top);min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(5,8,15,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s,transform .2s var(--ease)}
+.cine-skip:hover{border-color:var(--lime)}
+.cine-skip:active{transform:scale(.97)}
+.cine .cbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--lime);box-shadow:0 0 10px var(--lime)}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:1100px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){
@@ -103,9 +119,9 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
   .chip .h{display:none}
   .chip b{grid-row:auto}
 }
-@media (max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:10px}}
+@media (max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:10px}.hint{font-size:11px;letter-spacing:.1em}.launch{padding:12px 16px}}
 @media (max-width:360px){.chip b{display:none}.chip{grid-template-columns:minmax(0,1fr)}}
-@media (prefers-reduced-motion:reduce){.marks.live .mk .ring{animation:none}.chip,.enter,.pause,.back{transition:none}}
+@media (prefers-reduced-motion:reduce){.cine .line{transition:none;transform:none}.marks.live .mk .ring{animation:none}.chip,.enter,.pause,.back{transition:none}}
 </style>
 </head>
 <body>
@@ -137,7 +153,10 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
   <div class="panel">
-    <p class="hint" id="hint">Pick a region or drag the globe</p>
+    <div class="row">
+      <p class="hint" id="hint">Pick a region or drag the globe</p>
+      <button class="launch" id="launch" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>Take the shuttle</button>
+    </div>
     <nav class="chips" id="chips" aria-label="Regions" tabindex="-1"></nav>
   </div>
 </div>
@@ -153,6 +172,13 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
   <svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M10 3 5 8l5 5" stroke="#BBD00A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </button>
 <div class="bar" id="bar"><i></i></div>
+
+<div class="cine" id="cine" aria-hidden="true">
+  <video id="cineV" playsinline preload="auto"></video>
+  <p class="line" id="cineLine" aria-live="polite"></p>
+  <button class="cine-skip" id="cineSkip" type="button">Skip intro</button>
+  <i class="cbar" id="cineBar"></i>
+</div>
 
 <div class="intro" id="intro">
   <div class="in">
@@ -391,6 +417,50 @@ function exitDive(){
 }
 back.addEventListener('click',exitDive);
 
+// ---------- full-screen story videos (intro problem film, launch film) ----------
+const CINE = {
+  intro:  {src:'video/intro.mp4',  label:'Late 21st century: families leave a coastal city on gridlocked roads', skip:'Skip intro',
+           lines:[[.04,.30,'Late 21st century.'],[.36,.64,'Every season, whole regions must leave.'],[.68,.97,'On the road, leaving becomes the danger.']]},
+  launch: {src:'video/launch.mp4', label:'Passengers board a transfer shuttle, launch and dock at the orbital main base', skip:'Back to the map',
+           lines:[[.04,.32,'Individuals, families and communities board together.'],[.38,.64,'From the departure hub to low Earth orbit.'],[.70,.97,'The main base keeps them safe through the season.']]},
+};
+const cine=$('#cine'), cineV=$('#cineV'), cineLine=$('#cineLine'), cineSkip=$('#cineSkip'), cineBar=$('#cineBar');
+let cineDone=null, cineCfg=null;
+function playCine(key, onDone){
+  cineCfg=CINE[key]; cineDone=onDone;
+  cineV.src=cineCfg.src; cineV.setAttribute('aria-label',cineCfg.label); cineSkip.textContent=cineCfg.skip;
+  cineLine.textContent=''; cineLine.classList.remove('on'); cineBar.style.width='0';
+  cine.classList.add('show'); cine.setAttribute('aria-hidden','false');
+  cineV.currentTime=0; cineV.muted=false;
+  cineV.play().catch(()=>{ cineV.muted=true; cineV.play().catch(()=>endCine()); });
+  cineSkip.focus({preventScroll:true});
+}
+function endCine(){
+  if(!cineDone) return;
+  const done=cineDone; cineDone=null;
+  cineV.pause(); cine.classList.remove('show'); cine.setAttribute('aria-hidden','true'); cineLine.classList.remove('on');
+  done();
+}
+cineV.addEventListener('timeupdate',()=>{
+  if(!cineCfg || !cineV.duration) return;
+  const f=cineV.currentTime/cineV.duration; cineBar.style.width=(f*100).toFixed(2)+'%';
+  const hit=cineCfg.lines.find(([a,b])=>f>=a && f<b);
+  if(hit){ if(cineLine.textContent!==hit[2]){ cineLine.classList.remove('on'); cineLine.textContent=hit[2]; void cineLine.offsetWidth; } cineLine.classList.add('on'); }
+  else cineLine.classList.remove('on');
+});
+cineV.addEventListener('ended',endCine);
+cineV.addEventListener('error',endCine);       // missing file: go straight on
+cineSkip.addEventListener('click',endCine);
+addEventListener('keydown',e=>{ if(e.key==='Escape' && cine.classList.contains('show')) endCine(); });
+
+function startGlobe(){ anim={kind:'intro', t0:performance.now()}; whoosh(2.8,.1,.35); }
+const launchBtn=$('#launch');
+launchBtn.addEventListener('click',()=>{
+  if(state!=='hero') return;
+  state='launch'; ui.classList.add('hide'); marksEl.classList.add('hide');
+  playCine('launch',()=>{ state='hero'; ui.classList.remove('hide'); marksEl.classList.remove('hide'); launchBtn.focus({preventScroll:true}); });
+});
+
 // pause / resume the globe's own motion (idle spin + marker pulses)
 let paused=reduce;
 const pauseBtn=$('#pause');
@@ -405,8 +475,8 @@ $('#enter').addEventListener('click',()=>{
   try{ actx = actx || new (window.AudioContext||window.webkitAudioContext)(); actx.resume(); }catch(e){}
   // unlock all videos for later sound playback
   REGIONS.forEach(r=>{ const v=r.v; v.muted=true; const p=v.play(); if(p) p.then(()=>{v.pause(); v.currentTime=0; v.muted=false;}).catch(()=>{v.muted=false;}); });
-  anim={kind:'intro', t0:performance.now()};
-  whoosh(2.8,.1,.35);
+  state='story';
+  playCine('intro', startGlobe);
 });
 
 // ---------- loop ----------
