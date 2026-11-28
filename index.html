@@ -388,7 +388,7 @@ shoot.visible=false; scene.add(shoot);
 let shootNext = 2.5, shootT = -1, shootDur = .9; const shootP = new THREE.Vector3(), shootD = new THREE.Vector3();
 function updateShootingStar(now, dt){
   if(shootT<0){
-    if(state==='hero' && look>.99 && !paused && !reduce && !document.hidden){
+    if(state==='hero' && look>.99 && !paused && !document.hidden){
       shootNext -= dt;
       if(shootNext<=0){
         const z=-30, hh=(camDist-z)*Math.tan(camera.fov*Math.PI/360), hw=hh*camera.aspect;
@@ -580,7 +580,9 @@ if (location.hash==='#endframe') {   // clean still of the hand-off frame, used 
 }
 
 // pause / resume the globe's own motion (idle spin + marker pulses)
-let paused=reduce;
+// gentle sky motion runs by default (many Windows setups report reduced motion without the person choosing it);
+// the pause button stops spin, twinkle and shooting stars
+let paused=false;
 const pauseBtn=$('#pause');
 function setPaused(p){ paused=p; pauseBtn.setAttribute('aria-pressed',String(p)); pauseBtn.setAttribute('aria-label', p?'Resume globe motion':'Pause globe motion'); marksEl.classList.toggle('paused',p); }
 setPaused(paused);
@@ -629,7 +631,7 @@ const sp1=document.getElementById('sp1'), sp2=document.getElementById('sp2'), sp
 let last=performance.now();
 function frame(now){
   const dt=Math.min((now-last)/1000,.05); last=now;
-  if(!paused && !reduce) skyClock += dt;
+  if(!paused) skyClock += dt;
   starMat.uniforms.t.value = skyClock;
   if(lookT0>=0){ const u=Math.min(1,(now-lookT0)/1600); look = lookFrom+(1-lookFrom)*(u*u*(3-2*u)); if(u>=1) lookT0=-1; }
   updateShootingStar(now, dt);
