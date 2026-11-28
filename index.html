@@ -97,13 +97,7 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .load.done{opacity:0}
 .enter{display:inline-flex;align-items:center;gap:10px}
 .enter svg{width:13px;height:13px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.row .hint{text-align:left}
-.launch{appearance:none;flex:none;font:inherit;font-weight:700;font-stretch:115%;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--ink);background:var(--lime);border:0;border-radius:999px;min-height:44px;padding:12px 22px;display:inline-flex;align-items:center;gap:10px;cursor:pointer;transition:transform .2s var(--ease),box-shadow .2s}
-.launch svg{width:14px;height:14px}
-.launch:hover{transform:translateY(-2px);box-shadow:0 8px 26px rgba(187,208,10,.35)}
-.launch:active{transform:translateY(0) scale(.97);box-shadow:none}
-.launch:focus-visible,.cine-skip:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.cine-skip:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 .cine{position:fixed;inset:0;z-index:9;background:#000;opacity:0;visibility:hidden;transition:opacity .8s ease,visibility .8s}
 .cine.show{opacity:1;visibility:visible}
 .cine video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -122,7 +116,7 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
   .chip .h{display:none}
   .chip b{grid-row:auto}
 }
-@media (max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:10px}.hint{font-size:11px;letter-spacing:.1em}.launch{padding:12px 16px}}
+@media (max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:10px}.hint{font-size:11px;letter-spacing:.1em}}
 @media (max-width:360px){.chip b{display:none}.chip{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.cine .line{transition:none;transform:none}.marks.live .mk .ring{animation:none}.chip,.enter,.pause,.back{transition:none}}
 </style>
@@ -156,10 +150,7 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
   <div class="panel">
-    <div class="row">
-      <p class="hint" id="hint">Pick a region or drag the globe</p>
-      <button class="launch" id="launch" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>Take the shuttle</button>
-    </div>
+    <p class="hint" id="hint">Pick a region or drag the globe</p>
     <nav class="chips" id="chips" aria-label="Regions" tabindex="-1"></nav>
   </div>
 </div>
@@ -429,13 +420,11 @@ function exitDive(){
 }
 back.addEventListener('click',exitDive);
 
-// ---------- full-screen story videos (intro problem film, launch film) ----------
+// ---------- full-screen intro film ----------
 const CINE = {
   // lines: [from s, to s, text]
-  intro:  {src:'video/intro.mp4',  label:'A coastal city gets a storm alert, people find the nearest departure point and run before the storm hits, then the view rises to Earth', skip:'Skip intro',
-           lines:[[0.4,2.8,'Late 21st century.'],[3.2,6.0,'A storm alert reaches every phone.'],[6.4,10.2,'Find the nearest departure point.'],[11.2,18.8,'Leave before it hits the coast.'],[24.8,27.8,'Every season, whole regions must leave.']]},
-  launch: {src:'video/launch.mp4', label:'Passengers board a transfer shuttle, launch and dock at the orbital main base', skip:'Back to the map',
-           lines:[[0.4,3.2,'Individuals, families and communities board together.'],[3.8,6.4,'From the departure hub to low Earth orbit.'],[7.0,9.7,'The main base keeps them safe through the season.']]},
+  intro:  {src:'video/intro.mp4',  label:'A coastal city gets a storm alert, people find the nearest departure point inland and run before the storm hits the coast, then the view rises to Earth', skip:'Skip intro',
+           lines:[[0.4,2.8,'Late 21st century. A coastal city.'],[3.4,6.2,'A storm alert reaches every phone.'],[6.4,9.0,'The nearest departure point is inland.'],[9.4,12.2,'The storm reaches the coast first.'],[12.6,18.6,'Everyone has to get out before it hits.'],[22.0,24.8,'Every season, whole regions have to leave.']]},
 };
 const cine=$('#cine'), cineV=$('#cineV'), cineLine=$('#cineLine'), cineSkip=$('#cineSkip'), cineBar=$('#cineBar');
 cineV.preload='auto'; cineV.src=CINE.intro.src;
@@ -485,12 +474,6 @@ function startGlobe(){ homeView(); anim={kind:'intro', t0:performance.now(), d0:
 if (location.hash==='#endframe') {   // clean still of the hand-off frame, used as the film's end frame
   $('#intro').classList.add('gone'); state='frame'; ui.classList.add('hide'); marksEl.classList.add('hide'); setTimeout(homeView,0);
 }
-const launchBtn=$('#launch');
-launchBtn.addEventListener('click',()=>{
-  if(state!=='hero') return;
-  state='launch'; ui.classList.add('hide'); marksEl.classList.add('hide');
-  playCine('launch',()=>{ state='hero'; ui.classList.remove('hide'); marksEl.classList.remove('hide'); launchBtn.focus({preventScroll:true}); });
-});
 
 // pause / resume the globe's own motion (idle spin + marker pulses)
 let paused=reduce;
