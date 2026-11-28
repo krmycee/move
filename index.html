@@ -243,7 +243,7 @@ if (GL) { renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.outputC
 else document.body.classList.add('nogl');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
-const HERO_DIST = 4.0, DIVE_DIST = 1.09;
+const HERO_DIST = 4.0, DIVE_DIST = 1.09, END_DIST = 5.2;   // END_DIST: where the intro film's last frame leaves the globe
 let camDist = 8;            // starts far for the intro dolly
 camera.position.set(0,0,camDist);
 
@@ -419,10 +419,11 @@ back.addEventListener('click',exitDive);
 
 // ---------- full-screen story videos (intro problem film, launch film) ----------
 const CINE = {
-  intro:  {src:'video/intro.mp4',  label:'Late 21st century: families leave a coastal city on gridlocked roads', skip:'Skip intro',
-           lines:[[.04,.30,'Late 21st century.'],[.36,.64,'Every season, whole regions must leave.'],[.68,.97,'On the road, leaving becomes the danger.']]},
+  // lines: [from s, to s, text]
+  intro:  {src:'video/intro.mp4',  label:'A coastal city gets a storm alert, people find the nearest departure point and run before the storm hits, then the view rises to Earth', skip:'Skip intro',
+           lines:[[0.4,2.8,'Late 21st century.'],[3.2,6.0,'A storm alert reaches every phone.'],[6.4,10.2,'Find the nearest departure point.'],[11.2,19.6,'Leave before it hits the coast.'],[21.0,25.8,'Every season, whole regions must leave.']]},
   launch: {src:'video/launch.mp4', label:'Passengers board a transfer shuttle, launch and dock at the orbital main base', skip:'Back to the map',
-           lines:[[.04,.32,'Individuals, families and communities board together.'],[.38,.64,'From the departure hub to low Earth orbit.'],[.70,.97,'The main base keeps them safe through the season.']]},
+           lines:[[0.4,3.2,'Individuals, families and communities board together.'],[3.8,6.4,'From the departure hub to low Earth orbit.'],[7.0,9.7,'The main base keeps them safe through the season.']]},
 };
 const cine=$('#cine'), cineV=$('#cineV'), cineLine=$('#cineLine'), cineSkip=$('#cineSkip'), cineBar=$('#cineBar');
 let cineDone=null, cineCfg=null;
@@ -444,7 +445,7 @@ function endCine(){
 cineV.addEventListener('timeupdate',()=>{
   if(!cineCfg || !cineV.duration) return;
   const f=cineV.currentTime/cineV.duration; cineBar.style.width=(f*100).toFixed(2)+'%';
-  const hit=cineCfg.lines.find(([a,b])=>f>=a && f<b);
+  const t=cineV.currentTime, hit=cineCfg.lines.find(([a,b])=>t>=a && t<b);
   if(hit){ if(cineLine.textContent!==hit[2]){ cineLine.classList.remove('on'); cineLine.textContent=hit[2]; void cineLine.offsetWidth; } cineLine.classList.add('on'); }
   else cineLine.classList.remove('on');
 });
@@ -453,7 +454,12 @@ cineV.addEventListener('error',endCine);       // missing file: go straight on
 cineSkip.addEventListener('click',endCine);
 addEventListener('keydown',e=>{ if(e.key==='Escape' && cine.classList.contains('show')) endCine(); });
 
-function startGlobe(){ anim={kind:'intro', t0:performance.now()}; whoosh(2.8,.1,.35); }
+// the intro film ends on this exact view (İzmir facing the camera), so the cut to the live globe is invisible
+function homeView(){ const h=rotFor(REGIONS[0].lat,REGIONS[0].lon); yaw=h.yaw; pitch=h.pitch*.6; camDist=END_DIST; }
+function startGlobe(){ homeView(); anim={kind:'intro', t0:performance.now(), d0:END_DIST}; whoosh(2.2,0,.35); }
+if (location.hash==='#endframe') {   // clean still of the hand-off frame, used as the film's end frame
+  $('#intro').classList.add('gone'); homeView(); state='frame'; ui.classList.add('hide'); marksEl.classList.add('hide');
+}
 const launchBtn=$('#launch');
 launchBtn.addEventListener('click',()=>{
   if(state!=='hero') return;
@@ -492,7 +498,7 @@ function frame(now){
 
   if(anim && anim.kind==='intro'){
     const t=(now-anim.t0)/1000, k=easeIO(t/2.6);
-    camDist = 8 + (HERO_DIST-8)*k; yaw += dt*0.25*(1-k);
+    camDist = anim.d0 + (HERO_DIST-anim.d0)*k;
     if(t>=2.6){ anim=null; state='hero'; ui.classList.remove('hide'); marksEl.classList.remove('hide'); marksEl.classList.add('live'); }
   } else if(anim && anim.kind==='dive'){
     const t=(now-anim.t0)/1000;
