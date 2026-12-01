@@ -134,6 +134,32 @@ body.nogl .replay{right:var(--edge)}
 .now b{font-size:15px;font-weight:700;color:#fff}
 .now b i{font-style:normal;color:var(--lime);margin-right:8px;font-size:12px;letter-spacing:.08em}
 .now span{font-size:12px;color:rgba(255,255,255,.75)}
+.hud{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .8s;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.85);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.cine.hud-on .hud{opacity:1}
+.hud::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:80px 80px;mask-image:radial-gradient(ellipse at center,transparent 45%,#000 100%);-webkit-mask-image:radial-gradient(ellipse at center,transparent 45%,#000 100%)}
+.hud-phase{position:absolute;left:var(--edge);top:50%;transform:translateY(-50%);list-style:none;display:grid;gap:14px}
+.hud-phase li{display:flex;align-items:center;gap:10px;opacity:.45;transition:opacity .4s}
+.hud-phase li i{width:22px;height:1px;background:currentColor;transition:width .4s,background .4s}
+.hud-phase li.on{opacity:1;color:#fff}
+.hud-phase li.on i{width:38px;background:var(--lime)}
+.hud-route{position:absolute;right:var(--edge);top:calc(var(--top) + 64px);width:220px;padding:12px 14px 10px;border:1px solid rgba(255,255,255,.28);background:rgba(5,8,15,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hud-route svg{width:100%;height:auto;display:block;overflow:visible}
+.hud-route .arc{fill:none;stroke:rgba(255,255,255,.3);stroke-width:1;stroke-dasharray:3 4}
+.hud-route .arc.on{stroke:var(--lime);stroke-dasharray:none;stroke-width:1.5}
+.hud-route .pt{fill:#fff}
+.hud-route .me{fill:var(--lime);filter:drop-shadow(0 0 6px var(--lime))}
+.hud-route div{display:flex;justify-content:space-between;margin-top:6px;font-size:9.5px;opacity:.8}
+.hud-data{position:absolute;left:var(--edge);bottom:calc(var(--top) + 10px);display:flex;gap:clamp(18px,3vw,44px)}
+.hud-data dt{opacity:.6;margin-bottom:4px;font-size:10px}
+.hud-data dd{font-size:12px;letter-spacing:.06em}
+.hud-data dd b{font-size:clamp(18px,1.8vw,24px);font-weight:600;letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;color:#fff}
+.hud-ring{position:absolute;right:var(--edge);bottom:calc(var(--top) + 6px);width:74px;height:74px;display:grid;place-items:center}
+.hud-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.hud-ring circle{fill:none;stroke:rgba(255,255,255,.22);stroke-width:1.5}
+.hud-ring circle.on{stroke:var(--lime);stroke-width:2;stroke-dasharray:170;stroke-dashoffset:170}
+.hud-ring span{font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#fff}
+.cine.hud-on .line{bottom:clamp(110px,18vh,170px)}
+@media (max-width:700px){.hud-phase{top:auto;bottom:calc(var(--top) + 96px);transform:none;gap:8px}.hud-route{width:160px;top:calc(var(--top) + 56px)}.hud-data{gap:14px;flex-wrap:wrap;right:96px}.hud-data div:nth-child(n+3){display:none}.hud-ring{width:60px;height:60px}.cine.hud-on .line{bottom:clamp(170px,28vh,240px)}}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:1100px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){
@@ -208,6 +234,24 @@ body.nogl .replay{right:var(--edge)}
   <button class="cine-sound" id="cineSound" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5c1 .7 1.5 1.5 1.5 2.5s-.5 1.8-1.5 2.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>Sound on</button>
   <button class="cine-skip" id="cineSkip" type="button">Skip intro</button>
   <i class="cbar" id="cineBar"></i>
+  <div class="hud" id="hud" aria-hidden="true">
+    <ol class="hud-phase">
+      <li data-p="0"><i></i>Orbit transfer</li>
+      <li data-p="1"><i></i>Approach</li>
+      <li data-p="2"><i></i>Docking</li>
+    </ol>
+    <div class="hud-route">
+      <svg viewBox="0 0 200 110"><path class="arc" d="M14 96 Q100 -8 186 40"/><path class="arc on" id="hudArc" d="M14 96 Q100 -8 186 40"/><circle class="pt" cx="14" cy="96" r="3"/><circle class="pt" cx="186" cy="40" r="3"/><circle class="me" id="hudMe" cx="14" cy="96" r="4.5"/></svg>
+      <div><span>Departure hub</span><span>Main base</span></div>
+    </div>
+    <dl class="hud-data">
+      <div><dt>Altitude</dt><dd><b id="hudAlt">380</b> km</dd></div>
+      <div><dt>Speed</dt><dd><b id="hudSpd">7.68</b> km/s</dd></div>
+      <div><dt>To main base</dt><dd><b id="hudEta">4:00</b></dd></div>
+      <div><dt>On board</dt><dd><b>8</b> passengers</dd></div>
+    </dl>
+    <div class="hud-ring"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><circle id="hudRing" class="on" cx="32" cy="32" r="27"/></svg><span id="hudPct">0%</span></div>
+  </div>
 </div>
 
 <div class="boot" id="boot" aria-hidden="true"><div class="load"><i id="loadBar"></i></div></div>
@@ -542,9 +586,14 @@ function playCine(key, onDone){
   if(!cineV.src.endsWith(cineCfg.src)) cineV.src=cineCfg.src;
   cineV.setAttribute('aria-label',cineCfg.label); cineSkip.textContent=cineCfg.skip;
   cineLine.textContent=''; cineLine.classList.remove('on'); cineBar.style.width='0';
+  cine.classList.toggle('hud-on',!!cineCfg.hud); if(cineCfg.hud) updateHud(0);
   cine.classList.add('show'); cine.setAttribute('aria-hidden','false');
   cineV.currentTime=0; cineV.muted=false; setSound(true);
-  cineV.play().catch(()=>{ cineV.muted=true; setSound(false); cineV.play().catch(()=>endCine()); });
+  const muteFallback=()=>{ cineV.muted=true; setSound(false); cineV.play().catch(()=>endCine()); };
+  cineV.play().catch(err=>{
+    if(err && err.name==='NotAllowedError') muteFallback();               // browser blocks sound until a click
+    else cineV.play().catch(e2=>{ if(e2 && e2.name==='NotAllowedError') muteFallback(); });   // interrupted by the new source: try again with sound
+  });
 }
 const cineSound=$('#cineSound');
 function setSound(on){ cineSound.setAttribute('aria-pressed',String(on)); }
@@ -559,6 +608,7 @@ cineV.addEventListener('timeupdate',()=>{
   if(!cineCfg || !cineV.duration) return;
   if(cineCfg===CINE.intro && cineV.duration-cineV.currentTime<0.35){ endCine(); return; }
   const f=cineV.currentTime/cineV.duration; cineBar.style.width=(f*100).toFixed(2)+'%';
+  if(cineCfg.hud) updateHud(f);
   const t=cineV.currentTime, hit=cineCfg.lines.find(([a,b])=>t>=a && t<b);
   if(hit){ if(cineLine.textContent!==hit[2]){ cineLine.classList.remove('on'); cineLine.textContent=hit[2]; void cineLine.offsetWidth; } cineLine.classList.add('on'); }
   else cineLine.classList.remove('on');
@@ -603,8 +653,21 @@ function startFilm(){
   playCine('intro', showStart);
 }
 // solution film: add video/shuttle.mp4 (and its lines below) and the button appears by itself
-CINE.launch = {src:'video/shuttle.mp4', label:'The MOVE solution film', skip:'Back to the map',
-  lines:[ /* [from s, to s, 'text'], ... */ ]};
+CINE.launch = {src:'video/shuttle.mp4', label:'The MOVE transfer shuttle crosses low Earth orbit and docks at the ring-shaped main base', skip:'Back to the map', hud:true,
+  lines:[[0.6,4.4,'The MOVE transfer shuttle.'],[5.4,9.4,'From the departure hub to low Earth orbit.'],[10.8,14.6,'Approaching the main base.'],[16.0,19.6,'Docked. Safe until the season passes.']]};
+// journey readout over the solution film (fictional values: about 4 minutes from departure hub to main base)
+const hudEl={phase:[...document.querySelectorAll('.hud-phase li')], alt:$('#hudAlt'), spd:$('#hudSpd'), eta:$('#hudEta'), pct:$('#hudPct'), ring:$('#hudRing'), me:$('#hudMe'), arc:$('#hudArc')};
+const arcLen=hudEl.arc.getTotalLength(); hudEl.arc.style.strokeDasharray=arcLen; hudEl.arc.style.strokeDashoffset=arcLen;
+function updateHud(f){
+  const ph = f<.5?0:(f<.76?1:2);
+  hudEl.phase.forEach((li,i)=>li.classList.toggle('on',i===ph));
+  hudEl.alt.textContent=Math.round(380+28*Math.min(1,f*1.6));
+  hudEl.spd.textContent=(f<.5?7.68:Math.max(0,7.68*(1-(f-.5)/.45))).toFixed(2);
+  const s=Math.max(0,Math.round(240*(1-f))); hudEl.eta.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  hudEl.pct.textContent=Math.round(f*100)+'%'; hudEl.ring.style.strokeDashoffset=170*(1-f);
+  const p=hudEl.arc.getPointAtLength(arcLen*f); hudEl.me.setAttribute('cx',p.x.toFixed(1)); hudEl.me.setAttribute('cy',p.y.toFixed(1));
+  hudEl.arc.style.strokeDashoffset=arcLen*(1-f);
+}
 const launchBtn=$('#launch');
 fetch(CINE.launch.src,{method:'HEAD'}).then(r=>{ if(r.ok){ launchBtn.hidden=false; $('#row').classList.add('has-launch'); } }).catch(()=>{});
 launchBtn.addEventListener('click',()=>{
