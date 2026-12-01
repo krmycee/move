@@ -10,10 +10,8 @@ Live: https://krmycee.github.io/move/
 2. When it ends, the logo, slogan and wordmark appear over the globe the film lands on.
 3. **Open the map** opens the globe with the six regions; each region plays its own film from `video/`.
 
-## Adding the solution (shuttle) film
+## Solution (shuttle) film
 
-The **Watch the solution** button is already built and hidden. It appears by itself once the film is in the repo:
+**Watch the solution** plays `video/shuttle.mp4` (the shuttle crossing low Earth orbit and docking upright at the ring base) with a journey readout on top: phase, route, altitude, speed, time to the main base and passengers (fictional values, about 4 minutes from departure hub to main base).
 
-1. Export the film as MP4 (H.264, 1280×720 is enough) and name it `shuttle.mp4`.
-2. Put it in the `video/` folder and push.
-3. Optional: add on-screen lines in `index.html` — search for `CINE.launch` and fill `lines` with `[from seconds, to seconds, 'text']` entries.
+To replace the film, overwrite `video/shuttle.mp4` (H.264, 1280×720 is enough). On-screen lines live in `index.html` under `CINE.launch` as `[from seconds, to seconds, 'text']`. Deleting the file hides the button again.
