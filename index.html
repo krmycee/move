@@ -214,7 +214,6 @@ canvas#gl.earth-link{cursor:pointer}
 }
 @media (max-width:520px){.chips{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{gap:10px}.hint{font-size:11px;letter-spacing:.1em}.launch{padding:12px 16px}}
 @media (max-width:360px){.chip b{display:none}.chip{grid-template-columns:minmax(0,1fr)}}
-@media (prefers-reduced-motion:reduce){.cine .line{transition:none;transform:none}.marks.live .mk .ring{animation:none}.chip,.enter,.pause,.back{transition:none}}
 </style>
 </head>
 <body>
@@ -362,7 +361,9 @@ const REGIONS = [
   {code:'T6', city:'Shanghai',       hazard:'Mega-typhoon',    lat:31.23,  lon:121.47,  video:'video/shanghai.mp4'},
 ];
 
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Windows with animation effects turned off reports reduced motion, which made every transition jump.
+// The site's motion is gentle and the pause button stops the sky, so transitions always run.
+const reduce = false;
 const $ = s => document.querySelector(s);
 const clamp = (x,a,b)=>Math.min(b,Math.max(a,x));
 const ss = (a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
