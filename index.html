@@ -197,6 +197,9 @@ body.sky-paused .hubmini,body.sky-paused .ob-shuttle{animation-play-state:paused
   .ob-hub{right:3%;top:33%;width:58vw}
   .ob-shuttle{top:62%;width:92vw}
 }
+canvas#gl.earth-link{cursor:pointer}
+.earth-tip{position:fixed;z-index:4;pointer-events:none;transform:translate(14px,14px);padding:6px 10px;border-radius:999px;background:rgba(5,8,15,.7);border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--lime);opacity:0;transition:opacity .2s}
+.earth-tip.show{opacity:1}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:1100px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:700px){
@@ -727,8 +730,8 @@ function updateHud(f){
 // ---------- orbit view: the main base and the shuttle, Earth pushed to the bottom edge ----------
 const orbitEl=$('#orbit'), hubMini=$('#hubMini'), obHub=$('#obHub'), obShuttle=$('#obShuttle'), obBack=$('#obBack');
 function orbitTargets(){
-  const far = camera.aspect<0.8 ? 3.4 : 2.6, d = camDist+far, halfH = d*Math.tan(camera.fov*Math.PI/360), halfW = halfH*camera.aspect;
-  const nx = camera.aspect<0.8 ? -0.62 : -0.66, ny = camera.aspect<0.8 ? 0.74 : 0.52;   // where Earth's centre lands on screen
+  const far = camera.aspect<0.8 ? 6.5 : 5.6, d = camDist+far, halfH = d*Math.tan(camera.fov*Math.PI/360), halfW = halfH*camera.aspect;
+  const nx = camera.aspect<0.8 ? -0.58 : -0.68, ny = camera.aspect<0.8 ? 0.72 : 0.56;   // where Earth's centre lands on screen
   farT = far; offXT = -nx*halfW; offYT = -ny*halfH;
 }
 function openOrbit(){
@@ -746,6 +749,7 @@ function openOrbit(){
 }
 function closeOrbit(){
   if(state!=='orbit') return;
+  canvas.classList.remove('earth-link'); earthTip.classList.remove('show');
   state='hero'; offXT=0; offYT=0; farT=0;
   orbitEl.classList.remove('show'); orbitEl.setAttribute('aria-hidden','true');
   setTimeout(()=>{ ui.classList.remove('hide'); marksEl.classList.remove('hide'); hubMini.focus({preventScroll:true}); },500);
@@ -760,6 +764,16 @@ obBack.addEventListener('click',closeOrbit);
 obHub.addEventListener('click',()=>orbitFilm('hub',obHub));
 obShuttle.addEventListener('click',()=>orbitFilm('shuttle',obShuttle));
 addEventListener('keydown',e=>{ if(e.key==='Escape' && state==='orbit') closeOrbit(); });
+// in the orbit view, Earth itself is the way back to the map
+const earthRay=new THREE.Raycaster(), earthSphere=new THREE.Sphere(new THREE.Vector3(0,0,0),1.04), ndc=new THREE.Vector2();
+function overEarth(e){ ndc.set(e.clientX/innerWidth*2-1, -(e.clientY/innerHeight)*2+1); earthRay.setFromCamera(ndc,camera); return earthRay.ray.intersectsSphere(earthSphere); }
+canvas.addEventListener('click',e=>{ if(state==='orbit' && overEarth(e)) closeOrbit(); });
+canvas.addEventListener('pointermove',e=>{
+  const on = state==='orbit' && overEarth(e);
+  canvas.classList.toggle('earth-link',on); earthTip.classList.toggle('show',on);
+  if(on){ earthTip.style.left=e.clientX+'px'; earthTip.style.top=e.clientY+'px'; }
+});
+const earthTip=document.createElement('div'); earthTip.className='earth-tip'; earthTip.textContent='Back to the map'; earthTip.setAttribute('aria-hidden','true'); document.body.appendChild(earthTip);
 $('#replay').addEventListener('click',()=>{
   if(state!=='hero') return;
   state='story'; ui.classList.add('hide'); marksEl.classList.add('hide');
