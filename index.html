@@ -160,42 +160,42 @@ body.nogl .replay{right:var(--edge)}
 .hud-ring span{font-size:12px;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#fff}
 .cine.hud-on .line{bottom:clamp(110px,18vh,170px)}
 @media (max-width:700px){.hud-phase{top:auto;bottom:calc(var(--top) + 96px);transform:none;gap:8px}.hud-route{width:160px;top:calc(var(--top) + 56px)}.hud-data{gap:14px;flex-wrap:wrap;right:96px}.hud-data div:nth-child(n+3){display:none}.hud-ring{width:60px;height:60px}.cine.hud-on .line{bottom:clamp(170px,28vh,240px)}}
-.hubmini{position:absolute;right:var(--edge);top:calc(var(--top) + 64px);width:clamp(120px,12vw,190px);padding:0;border:0;background:none;cursor:pointer;color:inherit;animation:hubFloat 7s ease-in-out infinite}
+.hubmini{position:absolute;right:var(--edge);top:calc(var(--top) + 78px);width:clamp(140px,14vw,220px);rotate:-12deg;padding:0;border:0;background:none;cursor:pointer;color:inherit;animation:hubFloat 7s ease-in-out infinite}
 .hubmini img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 16px rgba(0,0,0,.7));transition:transform .3s var(--ease),filter .3s}
 .hubmini:hover img,.hubmini:focus-visible img{transform:scale(1.07);filter:drop-shadow(0 6px 16px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(187,208,10,.35))}
-.hubmini .tip{position:absolute;right:0;top:100%;margin-top:6px;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);opacity:0;transform:translateY(-4px);transition:.25s;text-shadow:0 1px 8px #000}
+.hubmini .tip{position:absolute;right:0;top:100%;margin-top:10px;rotate:12deg;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);opacity:0;transform:translateY(-4px);transition:.25s;text-shadow:0 1px 8px #000}
 .hubmini:hover .tip,.hubmini:focus-visible .tip{opacity:1;transform:none}
 .hubmini:focus-visible{outline:2px solid var(--lime);outline-offset:6px;border-radius:8px}
 @keyframes hubFloat{0%,100%{translate:0 0}50%{translate:0 -6px}}
 .orbit{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .7s ease,visibility .7s}
 .orbit.show{opacity:1;visibility:visible}
 .orbit.show>button{pointer-events:auto}
-.orbit-head{position:absolute;left:50%;top:var(--top);transform:translateX(-50%);text-align:center;width:calc(100% - 2*var(--edge) - 2*var(--logo) - 32px);max-width:960px}
+.orbit-head{position:absolute;left:var(--edge);bottom:var(--top);text-align:left;max-width:min(560px,60vw)}
 .orbit-head h2{font-stretch:125%;font-weight:800;font-size:clamp(22px,3.4vw,48px);letter-spacing:-.01em;line-height:1.05;color:var(--lime);text-shadow:0 0 30px rgba(187,208,10,.25)}
 .orbit-head p{margin-top:12px;font-size:clamp(13px,1.1vw,16px);color:var(--mut)}
 .ob-hub,.ob-shuttle{position:absolute;padding:0;border:0;background:none;cursor:pointer;color:inherit}
-.ob-hub{left:50%;top:46%;width:min(62vw,900px);transform:translate(-50%,-50%)}
-.ob-shuttle{left:7%;top:68%;width:min(25vw,340px);rotate:-11deg;animation:shuttleDrift 9s ease-in-out infinite}
+.ob-hub{right:6%;top:20%;width:min(34vw,520px)}
+.ob-shuttle{left:50%;top:56%;width:min(56vw,820px);translate:-50% -50%;rotate:-9deg;animation:shuttleDrift 9s ease-in-out infinite}
 .ob-hub img,.ob-shuttle img{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65));transition:transform .35s var(--ease),filter .35s}
 .ob-hub:hover img,.ob-hub:focus-visible img{transform:scale(1.025);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(187,208,10,.28))}
 .ob-shuttle:hover img,.ob-shuttle:focus-visible img{transform:scale(1.06);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 18px rgba(187,208,10,.35))}
 .ob-hub:focus-visible,.ob-shuttle:focus-visible{outline:none}
 .ob-lbl{position:absolute;left:50%;top:100%;translate:-50% 0;margin-top:12px;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-align:center;opacity:0;transition:opacity .25s;text-shadow:0 1px 10px #000;pointer-events:none}
 .ob-lbl small{display:block;margin-top:4px;font-size:10px;font-weight:500;color:var(--lime)}
-.ob-shuttle .ob-lbl{rotate:11deg}
+.ob-shuttle .ob-lbl{rotate:9deg}
 .ob-hub:hover .ob-lbl,.ob-hub:focus-visible .ob-lbl,.ob-shuttle:hover .ob-lbl,.ob-shuttle:focus-visible .ob-lbl{opacity:1}
 @media (hover:none){.ob-lbl{opacity:1}}
-@keyframes shuttleDrift{0%,100%{translate:0 0}50%{translate:26px -12px}}
-.ob-back{position:absolute;left:50%;bottom:var(--top);translate:-50% 0;min-height:46px;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s,transform .2s var(--ease)}
+@keyframes shuttleDrift{0%,100%{translate:-50% -50%}50%{translate:calc(-50% + 18px) calc(-50% - 9px)}}
+.ob-back{position:absolute;right:var(--edge);bottom:var(--top);min-height:46px;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s,transform .2s var(--ease)}
 .ob-back:hover{border-color:var(--lime)}
 .ob-back:active{transform:scale(.97)}
 .ob-back:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 body.sky-paused .hubmini,body.sky-paused .ob-shuttle{animation-play-state:paused}
 @media (max-width:700px){
-  .hubmini{top:auto;bottom:calc(var(--top) + 190px);width:112px}
-  .orbit-head{top:calc(var(--top) + var(--logo)*.75 + 14px);width:calc(100% - 2*var(--edge))}
-  .ob-hub{top:42%;width:94vw}
-  .ob-shuttle{left:4%;top:60%;width:56vw}
+  .hubmini{top:auto;bottom:calc(var(--top) + 196px);width:140px}
+  .orbit-head{bottom:calc(var(--top) + 64px);max-width:none;right:var(--edge)}
+  .ob-hub{right:3%;top:33%;width:58vw}
+  .ob-shuttle{top:62%;width:92vw}
 }
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:1100px){.chips{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -242,8 +242,8 @@ body.sky-paused .hubmini,body.sky-paused .ob-shuttle{animation-play-state:paused
     <svg class="i-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 3v10M11.5 3v10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
-  <button class="hubmini" id="hubMini" type="button" aria-label="Open the MOVE solution: the main base and the transfer shuttle">
-    <img src="assets/hub.webp" alt="" width="1000" height="294"><span class="tip">The MOVE solution</span>
+  <button class="hubmini" id="hubMini" type="button" aria-label="Open the MOVE solution: the transfer shuttle and the main base">
+    <img src="assets/shuttle.webp" alt="" width="700" height="108"><span class="tip">The MOVE shuttle</span>
   </button>
   <div class="panel">
     <div class="row" id="row">
@@ -269,7 +269,7 @@ body.sky-paused .hubmini,body.sky-paused .ob-shuttle{animation-play-state:paused
 <div class="orbit" id="orbit" aria-hidden="true">
   <div class="orbit-head">
     <h2>The MOVE solution</h2>
-    <p>Pick the main base or the transfer shuttle</p>
+    <p>Pick the transfer shuttle or the main base</p>
   </div>
   <button class="ob-hub" id="obHub" type="button" aria-label="Main base: watch the shuttle dock">
     <img src="assets/hub.webp" alt="" width="1000" height="294"><span class="ob-lbl">Main base<small>Watch the docking</small></span>
@@ -372,7 +372,7 @@ else document.body.classList.add('nogl');
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
 const HERO_DIST = 4.0, DIVE_DIST = 1.09, END_DIST = 5.2;
-let camLift = 0, liftTarget = 0;   // raises the camera so Earth sits at the bottom edge in the orbit view   // END_DIST: where the intro film's last frame leaves the globe
+let camOffX = 0, camOffY = 0, camFar = 0, offXT = 0, offYT = 0, farT = 0;   // orbit view: Earth slides to the top-left and recedes   // END_DIST: where the intro film's last frame leaves the globe
 let camDist = 8;            // starts far for the intro dolly
 camera.position.set(0,0,camDist);
 
@@ -726,23 +726,27 @@ function updateHud(f){
 }
 // ---------- orbit view: the main base and the shuttle, Earth pushed to the bottom edge ----------
 const orbitEl=$('#orbit'), hubMini=$('#hubMini'), obHub=$('#obHub'), obShuttle=$('#obShuttle'), obBack=$('#obBack');
-function orbitLift(){ const halfH=camDist*Math.tan(camera.fov*Math.PI/360); return 1+0.56*halfH; }   // Earth's top sits ~22% above the bottom edge
+function orbitTargets(){
+  const far = camera.aspect<0.8 ? 3.4 : 2.6, d = camDist+far, halfH = d*Math.tan(camera.fov*Math.PI/360), halfW = halfH*camera.aspect;
+  const nx = camera.aspect<0.8 ? -0.62 : -0.66, ny = camera.aspect<0.8 ? 0.74 : 0.52;   // where Earth's centre lands on screen
+  farT = far; offXT = -nx*halfW; offYT = -ny*halfH;
+}
 function openOrbit(){
   if(state!=='hero') return;
   const from=hubMini.querySelector('img').getBoundingClientRect();
-  state='orbit'; liftTarget=orbitLift(); hoverTo=-1;
+  state='orbit'; orbitTargets(); hoverTo=-1;
   ui.classList.add('hide'); marksEl.classList.add('hide');
   orbitEl.classList.add('show'); orbitEl.setAttribute('aria-hidden','false');
   // the small base in the corner flies to the centre (FLIP)
-  const img=obHub.querySelector('img'), to=img.getBoundingClientRect();
+  const img=obShuttle.querySelector('img'), to=img.getBoundingClientRect();
   const dx=(from.left+from.width/2)-(to.left+to.width/2), dy=(from.top+from.height/2)-(to.top+to.height/2), sc=from.width/to.width;
-  img.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:'none'}],{duration:reduce?1:1200,easing:'cubic-bezier(.2,.7,.2,1)'});
-  obShuttle.animate([{opacity:0,transform:'translate(-60px,40px)'},{opacity:1,transform:'none'}],{duration:reduce?1:1100,delay:reduce?0:450,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
-  setTimeout(()=>obHub.focus({preventScroll:true}),400);
+  img.animate([{transform:`translate(${dx}px,${dy}px) rotate(-3deg) scale(${sc})`},{transform:'none'}],{duration:reduce?1:1300,easing:'cubic-bezier(.2,.7,.2,1)'});
+  obHub.animate([{opacity:0,transform:'translate(40px,-20px) scale(.9)'},{opacity:1,transform:'none'}],{duration:reduce?1:1100,delay:reduce?0:500,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
+  setTimeout(()=>obShuttle.focus({preventScroll:true}),400);
 }
 function closeOrbit(){
   if(state!=='orbit') return;
-  state='hero'; liftTarget=0;
+  state='hero'; offXT=0; offYT=0; farT=0;
   orbitEl.classList.remove('show'); orbitEl.setAttribute('aria-hidden','true');
   setTimeout(()=>{ ui.classList.remove('hide'); marksEl.classList.remove('hide'); hubMini.focus({preventScroll:true}); },500);
 }
@@ -823,8 +827,8 @@ function frame(now){
   }
   atmo.rotation.copy(globe.rotation);
   cloudMesh.rotation.y += dt*0.006;
-  camLift += (liftTarget-camLift)*Math.min(1,dt*2.2);
-  camera.position.set(0,camLift,camDist); camera.lookAt(0,camLift,0);
+  const ke=Math.min(1,dt*2.2); camOffX+=(offXT-camOffX)*ke; camOffY+=(offYT-camOffY)*ke; camFar+=(farT-camFar)*ke;
+  camera.position.set(camOffX,camOffY,camDist+camFar); camera.lookAt(camOffX,camOffY,0);
 
   // markers
   if(state==='hero' || state==='intro' || state==='diving'){

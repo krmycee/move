@@ -12,7 +12,7 @@ Live: https://krmycee.github.io/move/
 
 ## Solution view (main base + shuttle)
 
-On the map, the small main base in the top-right corner opens the solution view: Earth drops to the bottom edge, the base moves to the centre and the transfer shuttle drifts beside it.
+On the map, the small transfer shuttle in the top-right corner opens the solution view: Earth slides to the top-left and recedes, the shuttle flies to the centre and the main base appears behind it on the right.
 
 - Click the **shuttle** → `video/shuttle-flight.mp4` (the flight in low Earth orbit)
 - Click the **main base** → `video/hub-docking.mp4` (the shuttle turns upright and docks)
