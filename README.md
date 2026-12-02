@@ -10,8 +10,11 @@ Live: https://krmycee.github.io/move/
 2. When it ends, the logo, slogan and wordmark appear over the globe the film lands on.
 3. **Open the map** opens the globe with the six regions; each region plays its own film from `video/`.
 
-## Solution (shuttle) film
+## Solution view (main base + shuttle)
 
-**Watch the solution** plays `video/shuttle.mp4` (the shuttle crossing low Earth orbit and docking upright at the ring base) with a journey readout on top: phase, route, altitude, speed, time to the main base and passengers (fictional values, about 4 minutes from departure hub to main base).
+On the map, the small main base in the top-right corner opens the solution view: Earth drops to the bottom edge, the base moves to the centre and the transfer shuttle drifts beside it.
 
-To replace the film, overwrite `video/shuttle.mp4` (H.264, 1280×720 is enough). On-screen lines live in `index.html` under `CINE.launch` as `[from seconds, to seconds, 'text']`. Deleting the file hides the button again.
+- Click the **shuttle** → `video/shuttle-flight.mp4` (the flight in low Earth orbit)
+- Click the **main base** → `video/hub-docking.mp4` (the shuttle turns upright and docks)
+
+Both play with a journey readout (phase, route, altitude, speed, time to the main base, passengers; fictional values). To update a film, overwrite its file (H.264, 1280×720 is enough). On-screen lines live in `index.html` under `CINE.shuttle` and `CINE.hub`. The cut-out images are `assets/hub.webp` and `assets/shuttle.webp`.
