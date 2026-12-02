@@ -32,6 +32,9 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .ui{position:fixed;inset:0;pointer-events:none;transition:opacity .5s ease}
 .ui.hide{opacity:0}
 .ui.hide>*,.marks.hide .mk{pointer-events:none}
+.ui .head,.ui .panel{transition:transform .8s cubic-bezier(.65,0,.35,1)}
+.ui.hide .head{transform:translate(-50%,-36px)}
+.ui.hide .panel{transform:translateY(36px)}
 .ui>*{pointer-events:auto}
 .logo{position:absolute;left:var(--edge);top:var(--top);width:var(--logo);height:auto}
 .logo.glass{position:absolute;aspect-ratio:88/66;filter:drop-shadow(0 4px 14px rgba(0,0,0,.45)) drop-shadow(0 0 10px rgba(187,208,10,.12))}
@@ -246,7 +249,7 @@ canvas#gl.earth-link{cursor:pointer}
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
   <button class="hubmini" id="hubMini" type="button" aria-label="Open the MOVE solution: the transfer shuttle and the main base">
-    <img src="assets/shuttle-diag.webp" alt="" width="1388" height="469"><span class="tip">The MOVE shuttle</span>
+    <img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><span class="tip">The MOVE shuttle</span>
   </button>
   <div class="panel">
     <div class="row" id="row">
@@ -278,7 +281,7 @@ canvas#gl.earth-link{cursor:pointer}
     <img src="assets/hub.webp" alt="" width="1341" height="394"><span class="ob-lbl">Main base<small>Watch the docking</small></span>
   </button>
   <button class="ob-shuttle" id="obShuttle" type="button" aria-label="Transfer shuttle: watch the flight">
-    <img src="assets/shuttle-diag.webp" alt="" width="1388" height="469"><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
+    <img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
   </button>
   <button class="ob-back" id="obBack" type="button">Back to the map</button>
 </div>
@@ -734,25 +737,49 @@ function orbitTargets(){
   const nx = camera.aspect<0.8 ? -0.58 : -0.68, ny = camera.aspect<0.8 ? 0.72 : 0.56;   // where Earth's centre lands on screen
   farT = far; offXT = -nx*halfW; offYT = -ny*halfH;
 }
+// camera slide between the map and the orbit view: one eased move, same length both ways
+let camTw=null;
+function slideCam(x,y,f,dur){ camTw={x0:camOffX,y0:camOffY,f0:camFar,x,y,f,t0:performance.now(),dur:reduce?1:dur}; offXT=x; offYT=y; farT=f; }
+const SLIDE=1300, EASE='cubic-bezier(.65,0,.35,1)';
+let orbitAnims=[];
 function openOrbit(){
   if(state!=='hero') return;
+  orbitAnims.forEach(a=>a.cancel()); orbitAnims=[];
   const from=hubMini.querySelector('img').getBoundingClientRect();
-  state='orbit'; orbitTargets(); hoverTo=-1;
+  state='orbit'; orbitTargets(); slideCam(offXT,offYT,farT,SLIDE); hoverTo=-1;
   ui.classList.add('hide'); marksEl.classList.add('hide');
   orbitEl.classList.add('show'); orbitEl.setAttribute('aria-hidden','false');
-  // the small base in the corner flies to the centre (FLIP)
+  // the small shuttle in the corner slides to the middle; the base slides in from the right; the heading rises
   const img=obShuttle.querySelector('img'), to=img.getBoundingClientRect();
   const dx=(from.left+from.width/2)-(to.left+to.width/2), dy=(from.top+from.height/2)-(to.top+to.height/2), sc=from.width/to.width;
-  img.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:'none'}],{duration:reduce?1:1300,easing:'cubic-bezier(.2,.7,.2,1)'});
-  obHub.animate([{opacity:0,transform:'translate(40px,-20px) scale(.9)'},{opacity:1,transform:'none'}],{duration:reduce?1:1100,delay:reduce?0:500,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
+  const d=reduce?1:SLIDE;
+  orbitAnims.push(img.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc})`},{transform:'none'}],{duration:d,easing:EASE}));
+  orbitAnims.push(obHub.animate([{opacity:0,transform:'translateX(28vw)'},{opacity:1,transform:'none'}],{duration:d,delay:reduce?0:150,easing:EASE,fill:'backwards'}));
+  orbitAnims.push($('.orbit-head').animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:d*.8,delay:reduce?0:350,easing:EASE,fill:'backwards'}));
+  orbitAnims.push(obBack.animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{duration:d*.8,delay:reduce?0:350,easing:EASE,fill:'backwards'}));
   setTimeout(()=>obShuttle.focus({preventScroll:true}),400);
 }
 function closeOrbit(){
   if(state!=='orbit') return;
   canvas.classList.remove('earth-link'); earthTip.classList.remove('show');
-  state='hero'; offXT=0; offYT=0; farT=0;
-  orbitEl.classList.remove('show'); orbitEl.setAttribute('aria-hidden','true');
-  setTimeout(()=>{ ui.classList.remove('hide'); marksEl.classList.remove('hide'); hubMini.focus({preventScroll:true}); },500);
+  state='closing'; orbitAnims.forEach(a=>a.cancel()); orbitAnims=[];
+  slideCam(0,0,0,SLIDE);
+  // reverse: the shuttle slides back into the corner, the base slides out to the right, the heading drops
+  const img=obShuttle.querySelector('img'), from=img.getBoundingClientRect(), to=hubMini.querySelector('img').getBoundingClientRect();
+  const dx=(to.left+to.width/2)-(from.left+from.width/2), dy=(to.top+to.height/2)-(from.top+from.height/2), sc=to.width/from.width;
+  const d=reduce?1:SLIDE, opt={duration:d,easing:EASE,fill:'forwards'};
+  const fly=img.animate([{transform:'none'},{transform:`translate(${dx}px,${dy}px) scale(${sc})`}],opt);
+  orbitAnims.push(fly);
+  orbitAnims.push(obHub.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(28vw)'}],opt));
+  orbitAnims.push($('.orbit-head').animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(40px)'}],{...opt,duration:d*.6}));
+  orbitAnims.push(obBack.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(40px)'}],{...opt,duration:d*.6}));
+  setTimeout(()=>{ ui.classList.remove('hide'); marksEl.classList.remove('hide'); }, d*.55);   // map UI slides back in while the camera settles
+  fly.finished.then(()=>{
+    orbitEl.style.transition='none'; orbitEl.classList.remove('show'); orbitEl.setAttribute('aria-hidden','true');
+    orbitAnims.forEach(a=>a.cancel()); orbitAnims=[];
+    requestAnimationFrame(()=>{ orbitEl.style.transition=''; });
+    state='hero'; hubMini.focus({preventScroll:true});
+  });
 }
 function orbitFilm(key, btn){
   if(state!=='orbit') return;
@@ -821,7 +848,7 @@ function frame(now){
     if(anim.swapped){ const k=easeIO((t-0.95)/1.6); camDist=anim.d0+(HERO_DIST-anim.d0)*k; pitch += (0.32-pitch)*Math.min(dt*1.2,1)*k; }
     if(t>=2.4 && ui.classList.contains('hide')){ ui.classList.remove('hide'); marksEl.classList.remove('hide'); }
     if(t>=2.7){ anim=null; state='hero'; setClouds(OUT.map(()=>({o:0,s:1,dx:0})),0); zoomBias=0; if(cur>=0) REGIONS[cur].chip.focus({preventScroll:true}); }
-  } else if(state==='hero' || state==='orbit' || state==='orbitfilm'){
+  } else if(state==='hero' || state==='orbit' || state==='orbitfilm' || state==='closing'){
     if(!dragging){ yaw+=vYaw; pitch=clamp(pitch+vPitch,-1.1,1.1); vYaw*=.93; vPitch*=.93; idle+=dt;
       if(hoverTo>=0){ const tg=rotFor(REGIONS[hoverTo].lat,REGIONS[hoverTo].lon); yaw+=wrap(tg.yaw-yaw)*Math.min(dt*2.2,1); pitch+=(tg.pitch*.8-pitch)*Math.min(dt*2.2,1); }
       else if(idle>1.5 && !paused) yaw+=dt*0.045; }
@@ -841,7 +868,8 @@ function frame(now){
   }
   atmo.rotation.copy(globe.rotation);
   cloudMesh.rotation.y += dt*0.006;
-  const ke=Math.min(1,dt*2.2); camOffX+=(offXT-camOffX)*ke; camOffY+=(offYT-camOffY)*ke; camFar+=(farT-camFar)*ke;
+  if(camTw){ const u=Math.min(1,(performance.now()-camTw.t0)/camTw.dur), k=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+    camOffX=camTw.x0+(camTw.x-camTw.x0)*k; camOffY=camTw.y0+(camTw.y-camTw.y0)*k; camFar=camTw.f0+(camTw.f-camTw.f0)*k; if(u>=1) camTw=null; }
   camera.position.set(camOffX,camOffY,camDist+camFar); camera.lookAt(camOffX,camOffY,0);
 
   // markers
