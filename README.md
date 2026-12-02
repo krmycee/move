@@ -17,4 +17,4 @@ On the map, the small transfer shuttle in the top-right corner opens the solutio
 - Click the **shuttle** → `video/shuttle-flight.mp4` (the flight in low Earth orbit)
 - Click the **main base** → `video/hub-docking.mp4` (the shuttle turns upright and docks)
 
-Both play with a journey readout (phase, route, altitude, speed, time to the main base, passengers; fictional values). To update a film, overwrite its file (H.264, 1280×720 is enough). On-screen lines live in `index.html` under `CINE.shuttle` and `CINE.hub`. The cut-out images are `assets/hub.webp` and `assets/shuttle-diag.webp` (from the team layout mock).
+Both play with a journey readout (phase, route, altitude, speed, time to the main base, passengers; fictional values). To update a film, overwrite its file (H.264, 1280×720 is enough). On-screen lines live in `index.html` under `CINE.shuttle` and `CINE.hub`. The cut-out images are `assets/hub.webp` and `assets/shuttle-diag.webp` (from the team layout mocks).
