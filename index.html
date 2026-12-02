@@ -174,8 +174,8 @@ body.nogl .replay{right:var(--edge)}
 .orbit-head h2{font-stretch:125%;font-weight:800;font-size:clamp(22px,3.4vw,48px);letter-spacing:-.01em;line-height:1.05;color:var(--lime);text-shadow:0 0 30px rgba(187,208,10,.25)}
 .orbit-head p{margin-top:12px;font-size:clamp(13px,1.1vw,16px);color:var(--mut)}
 .ob-hub,.ob-shuttle{position:absolute;padding:0;border:0;background:none;cursor:pointer;color:inherit}
-.ob-hub{left:47.7%;top:14%;width:48vw}
-.ob-shuttle{left:4.75%;top:64.5%;width:41.4vw;animation:shuttleDrift 9s ease-in-out infinite}
+.ob-hub{left:74.44%;top:6.77%;width:23.44vw}
+.ob-shuttle{left:23.38%;top:30.63%;width:52.56vw;animation:shuttleDrift 9s ease-in-out infinite}
 .ob-hub img,.ob-shuttle img{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65));transition:transform .35s var(--ease),filter .35s}
 .ob-hub:hover img,.ob-hub:focus-visible img{transform:scale(1.025);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(187,208,10,.28))}
 .ob-shuttle:hover img,.ob-shuttle:focus-visible img{transform:scale(1.06);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 18px rgba(187,208,10,.35))}
@@ -185,7 +185,7 @@ body.nogl .replay{right:var(--edge)}
 .ob-shuttle .ob-lbl{rotate:0deg}
 .ob-hub:hover .ob-lbl,.ob-hub:focus-visible .ob-lbl,.ob-shuttle:hover .ob-lbl,.ob-shuttle:focus-visible .ob-lbl{opacity:1}
 @media (hover:none){.ob-lbl{opacity:1}}
-@keyframes shuttleDrift{0%,100%{translate:0 0}50%{translate:16px -4px}}
+@keyframes shuttleDrift{0%,100%{translate:0 0}50%{translate:16px -6px}}
 .ob-back{position:absolute;right:var(--edge);bottom:var(--top);min-height:46px;padding:12px 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:border-color .2s,transform .2s var(--ease)}
 .ob-back:hover{border-color:var(--lime)}
 .ob-back:active{transform:scale(.97)}
@@ -194,8 +194,8 @@ body.sky-paused .hubmini,body.sky-paused .ob-shuttle{animation-play-state:paused
 @media (max-width:700px){
   .hubmini{top:auto;bottom:calc(var(--top) + 196px);width:140px}
   .orbit-head{bottom:calc(var(--top) + 64px);max-width:none;right:var(--edge)}
-  .ob-hub{left:auto;right:3%;top:33%;width:62vw}
-  .ob-shuttle{left:4%;top:60%;width:88vw}
+  .ob-hub{left:auto;right:3%;top:16%;width:50vw}
+  .ob-shuttle{left:4%;top:40%;width:92vw}
 }
 canvas#gl.earth-link{cursor:pointer}
 .earth-tip{position:fixed;z-index:4;pointer-events:none;transform:translate(14px,14px);padding:6px 10px;border-radius:999px;background:rgba(5,8,15,.7);border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--lime);opacity:0;transition:opacity .2s}
@@ -246,7 +246,7 @@ canvas#gl.earth-link{cursor:pointer}
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
   <button class="hubmini" id="hubMini" type="button" aria-label="Open the MOVE solution: the transfer shuttle and the main base">
-    <img src="assets/shuttle-diag.webp" alt="" width="663" height="172"><span class="tip">The MOVE shuttle</span>
+    <img src="assets/shuttle-diag.webp" alt="" width="841" height="302"><span class="tip">The MOVE shuttle</span>
   </button>
   <div class="panel">
     <div class="row" id="row">
@@ -278,7 +278,7 @@ canvas#gl.earth-link{cursor:pointer}
     <img src="assets/hub.webp" alt="" width="1000" height="294"><span class="ob-lbl">Main base<small>Watch the docking</small></span>
   </button>
   <button class="ob-shuttle" id="obShuttle" type="button" aria-label="Transfer shuttle: watch the flight">
-    <img src="assets/shuttle-diag.webp" alt="" width="663" height="172"><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
+    <img src="assets/shuttle-diag.webp" alt="" width="841" height="302"><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
   </button>
   <button class="ob-back" id="obBack" type="button">Back to the map</button>
 </div>
