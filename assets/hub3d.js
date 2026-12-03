@@ -8,7 +8,7 @@ import { toCreasedNormals } from './vendor/BufferGeometryUtils.js';
 
 // reflection environment: a soft studio box (gives the satin metal its silver look) with a
 // big blue Earth glow underneath and a warm sun patch top-left
-function spaceEnvironment(renderer) {
+export function spaceEnvironment(renderer) {
   const s = new RoomEnvironment();
   const add = (color, k, w, h, pos) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
@@ -75,4 +75,43 @@ export function loadHub(renderer, url = 'assets/hub.glb') {
     return group;
   });
   return { group, spin, ready, env, materials: mats };
+}
+
+// MOVE transfer shuttle: assets/shuttle.glb from the team's Fusion model. Polished dark chrome
+// hull like the renders, clear dome showing the seats, warm cabin light.
+export function loadShuttle(renderer, url = 'assets/shuttle.glb') {
+  const group = new THREE.Group();
+  const { env, space } = spaceEnvironment(renderer);
+  const M = (o) => new THREE.MeshStandardMaterial(o);
+  const mats = {
+    'Shuttle Beyaz': M({ color: 0xb9c1cd, metalness: 1, roughness: .2, envMapIntensity: .65 }),
+    'Steel - Satin': new THREE.MeshPhysicalMaterial({ color: 0x0b1424, metalness: .3, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: .55 }),
+    'Kabin Cam': new THREE.MeshPhysicalMaterial({ color: 0xdfe9ff, metalness: 0, roughness: .03, transmission: 1, thickness: 0, ior: 1.5, envMapIntensity: 1.5, specularIntensity: 1, side: THREE.DoubleSide }),
+    'Kabin Metal': M({ color: 0x8d939c, metalness: .85, roughness: .35, envMapIntensity: .5 }),
+    'Koltuk': M({ color: 0xd9cdb8, roughness: .55, envMapIntensity: .25, emissive: 0x3a2c1c, emissiveIntensity: .35 }),
+    'Isik': M({ color: 0x222222, emissive: 0xfff0d8, emissiveIntensity: 2.2 }),
+    'Shuttle Kanopi': M({ color: 0x0a1020, emissive: 0x3a7bd5, emissiveIntensity: 1.2 }),
+  };
+  mats['Shuttle Beyaz'].envMap = env; mats['Steel - Satin'].envMap = env; mats['Kabin Cam'].envMap = space;
+  for (const k of ['Kabin Metal', 'Koltuk', 'Isik', 'Shuttle Kanopi']) mats[k].envMap = env;
+  const sun = new THREE.DirectionalLight(0xffe2c0, 2.2); sun.position.set(-3, 4, 2);
+  const earth = new THREE.DirectionalLight(0x6ea2ff, 1.1); earth.position.set(1, -3, 1);
+  const cabin = new THREE.PointLight(0xffd9a8, 1.5, 1, 2);
+  group.add(sun, earth);
+  const spin = new THREE.Group(); group.add(spin);
+  const ready = new GLTFLoader().loadAsync(url).then(g => {
+    g.scene.traverse(o => {
+      if (!o.isMesh) return;
+      const key = o.material && o.material.name;
+      o.material = mats[key] || mats['Kabin Metal'];
+      if (key !== 'Koltuk') o.geometry = toCreasedNormals(o.geometry, THREE.MathUtils.degToRad(35));
+    });
+    // light the cabin from inside the dome
+    const box = new THREE.Box3();
+    g.scene.traverse(o => { if (o.isMesh && o.material === mats['Kabin Cam']) box.expandByObject(o); });
+    if (!box.isEmpty()) { box.getCenter(cabin.position); cabin.position.y -= .02; spin.add(cabin); }
+    spin.add(g.scene);
+    return group;
+  });
+  return { group, spin, ready, materials: mats };
 }
