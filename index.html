@@ -630,8 +630,8 @@ back.addEventListener('click',exitDive);
 // ---------- full-screen intro film ----------
 const CINE = {
   // lines: [from s, to s, text]
-  intro:  {src:'video/intro.mp4',  label:'A coastal city gets a storm alert, people find the nearest departure point inland and run before the storm hits the coast, then the view rises to Earth', skip:'Skip intro',
-           lines:[[0.4,2.8,'Late 21st century. A coastal city.'],[3.4,6.2,'A storm alert reaches every phone.'],[6.4,9.0,'The nearest departure point is inland.'],[9.4,12.2,'The storm reaches the coast first.'],[12.6,18.6,'Everyone has to get out before it hits.'],[22.0,24.8,'Every season, whole regions have to leave.']]},
+  intro:  {src:'video/intro.mp4', label:'İzmir, 2085: a seasonal relocation notice, a planned departure by transfer shuttle to the orbital main base, three months away from home', skip:'Skip intro',
+           lines:[]},   // the film carries its own on-screen text
 };
 const cine=$('#cine'), cineV=$('#cineV'), cineLine=$('#cineLine'), cineSkip=$('#cineSkip'), cineBar=$('#cineBar');
 cineV.preload='auto'; cineV.src=CINE.intro.src;
