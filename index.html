@@ -164,7 +164,7 @@ body.nogl .replay{right:var(--edge)}
 .cine.hud-on .line{bottom:clamp(110px,18vh,170px)}
 @media (max-width:700px){.hud-phase{top:auto;bottom:calc(var(--top) + 96px);transform:none;gap:8px}.hud-route{width:160px;top:calc(var(--top) + 56px)}.hud-data{gap:14px;flex-wrap:wrap;right:96px}.hud-data div:nth-child(n+3){display:none}.hud-ring{width:60px;height:60px}.cine.hud-on .line{bottom:clamp(170px,28vh,240px)}}
 .hubmini{position:absolute;right:var(--edge);top:calc(var(--top) + 74px);width:clamp(140px,14vw,220px);padding:0;border:0;background:none;cursor:pointer;color:inherit;animation:hubFloat 7s ease-in-out infinite}
-.hubmini img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 16px rgba(0,0,0,.7));transition:transform .3s var(--ease),filter .3s}
+.hubmini img{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 16px rgba(0,0,0,.7));transition:transform .3s var(--ease),filter .3s,opacity .6s}
 .hubmini:hover img,.hubmini:focus-visible img{transform:scale(1.07);filter:drop-shadow(0 6px 16px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(187,208,10,.35))}
 .hubmini .tip{position:absolute;right:0;top:100%;margin-top:8px;white-space:nowrap;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--lime);opacity:0;transform:translateY(-4px);transition:.25s;text-shadow:0 1px 8px #000}
 .hubmini:hover .tip,.hubmini:focus-visible .tip{opacity:1;transform:none}
@@ -189,8 +189,10 @@ body.nogl .replay{right:var(--edge)}
 .ob-hub.is3d img{opacity:0}
 .sh-stage{position:relative;display:block}
 .sh3d{position:absolute;left:-6%;top:-18%;width:112%;height:136%;opacity:0;transition:opacity .6s,transform .35s var(--ease),filter .35s;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
-.ob-shuttle.is3d .sh3d{opacity:1}
-.ob-shuttle.is3d img{opacity:0}
+.ob-shuttle.is3d .sh3d,.hubmini.is3d .sh3d{opacity:1}
+.ob-shuttle.is3d img,.hubmini.is3d img{opacity:0}
+.hubmini .sh3d{filter:drop-shadow(0 6px 16px rgba(0,0,0,.7));transition:opacity .6s,transform .3s var(--ease),filter .3s}
+.hubmini:hover .sh3d,.hubmini:focus-visible .sh3d{transform:scale(1.07);filter:drop-shadow(0 6px 16px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(187,208,10,.35))}
 .ob-shuttle:hover .sh3d,.ob-shuttle:focus-visible .sh3d{transform:scale(1.06);filter:drop-shadow(0 18px 40px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(187,208,10,.35))}
 .ob-hub:hover .hub3d,.ob-hub:focus-visible .hub3d{transform:scale(1.025);filter:drop-shadow(0 18px 40px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(187,208,10,.28))}
 .ob-shuttle:hover img,.ob-shuttle:focus-visible img{transform:scale(1.06);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 18px rgba(187,208,10,.35))}
@@ -260,7 +262,7 @@ canvas#gl.earth-link{cursor:pointer}
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
   <button class="hubmini" id="hubMini" type="button" aria-label="Open the MOVE solution: the transfer shuttle and the main base">
-    <img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><span class="tip">The MOVE shuttle</span>
+    <span class="sh-stage"><img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><canvas class="sh3d" aria-hidden="true"></canvas></span><span class="tip">The MOVE shuttle</span>
   </button>
   <div class="panel">
     <div class="row" id="row">
@@ -768,6 +770,8 @@ const M3D={
          o.cam.position.set(Math.sin(az)*Math.cos(el)*D,Math.sin(el)*D,Math.cos(az)*Math.cos(el)*D); o.cam.lookAt(0,0,0); o.cam.rotateZ(SH_RZ*Math.PI/180); },
        start(o){}, tick(o,dt,T){ o.m.spin.rotation.x=Math.sin(T*.5)*.12; o.m.spin.rotation.y=Math.sin(T*.31)*.06; }},
 };
+// the small shuttle in the map corner: same model, same framing and sway as the big one
+M3D.mini={...M3D.shuttle, btn:hubMini, cv:hubMini.querySelector('.sh3d')};
 let SH_D=2.85, SH_RZ=-20, m3T=0;
 const m3Loading={};
 function ensure3d(key){
@@ -788,9 +792,9 @@ function size3d(c){
   o.r.setPixelRatio(Math.min(devicePixelRatio,2)); o.r.setSize(w,h,false);
   o.cam.aspect=w/h; o.cam.up.set(0,1,0); c.place(o,w/h); o.cam.updateProjectionMatrix();
 }
-function draw3d(dt){
+function draw3d(dt,keys){
   if(!paused) m3T+=dt;
-  for(const c of Object.values(M3D)){ if(!c.o) continue; size3d(c); c.tick(c.o,dt,m3T); c.o.r.render(c.o.sc,c.o.cam); }
+  for(const k of keys){ const c=M3D[k]; if(!c.o) continue; size3d(c); c.tick(c.o,dt,m3T); c.o.r.render(c.o.sc,c.o.cam); }
 }
 let orbitAnims=[];
 function openOrbit(){
@@ -941,7 +945,8 @@ function frame(now){
   if(state==='exiting' && anim && anim.swapped) barI.style.width='0%';
 
   if(GL) renderer.render(scene,camera);
-  if(state==='orbit' || state==='closing') draw3d(dt);
+  if(state==='orbit' || state==='closing') draw3d(dt, state==='closing'?['shuttle','hub','mini']:['shuttle','hub']);
+  else if(state==='hero'){ ensure3d('mini'); draw3d(dt,['mini']); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
