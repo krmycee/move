@@ -18,3 +18,7 @@ On the map, the small transfer shuttle in the top-right corner opens the solutio
 - Click the **main base** → `video/hub-docking.mp4` (the shuttle turns upright and docks)
 
 Both play with a journey readout (phase, route, altitude, speed, time to the main base, passengers; fictional values). To update a film, overwrite its file (H.264, 1280×720 is enough). On-screen lines live in `index.html` under `CINE.shuttle` and `CINE.hub`. The cut-out images are `assets/hub.webp` and `assets/shuttle-diag.webp` (from the team layout mocks).
+
+## Main base 3D model
+
+`assets/hub.glb` is the team's Fusion 360 model of the main base (exported to FBX, converted to glTF, people and furniture simplified). `assets/hub3d.js` gives it materials close to the renders (satin aluminium shell, blue glass, warm interior, light strips) and the solution view draws it live, turning slowly. If WebGL or the file fails, the render image `assets/hub.webp` stays in its place.

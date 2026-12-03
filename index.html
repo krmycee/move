@@ -179,8 +179,15 @@ body.nogl .replay{right:var(--edge)}
 .ob-hub,.ob-shuttle{position:absolute;padding:0;border:0;background:none;cursor:pointer;color:inherit}
 .ob-hub{left:74.44%;top:6.77%;width:23.44vw}
 .ob-shuttle{left:23.38%;top:30.63%;width:52.56vw;animation:shuttleDrift 9s ease-in-out infinite}
-.ob-hub img,.ob-shuttle img{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65));transition:transform .35s var(--ease),filter .35s}
+.ob-hub img,.ob-shuttle img{width:100%;height:auto;display:block;filter:drop-shadow(0 18px 40px rgba(0,0,0,.65));transition:transform .35s var(--ease),filter .35s,opacity .6s}
 .ob-hub:hover img,.ob-hub:focus-visible img{transform:scale(1.025);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(187,208,10,.28))}
+/* the team's 3D model of the base, drawn live; the render image stays underneath as the fallback */
+.hub-stage{position:relative;aspect-ratio:2.6;display:grid;align-items:center}
+.hub-stage img{grid-area:1/1}
+.hub3d{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s,transform .35s var(--ease),filter .35s;filter:drop-shadow(0 18px 40px rgba(0,0,0,.55))}
+.ob-hub.is3d .hub3d{opacity:1}
+.ob-hub.is3d img{opacity:0}
+.ob-hub:hover .hub3d,.ob-hub:focus-visible .hub3d{transform:scale(1.025);filter:drop-shadow(0 18px 40px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(187,208,10,.28))}
 .ob-shuttle:hover img,.ob-shuttle:focus-visible img{transform:scale(1.06);filter:drop-shadow(0 18px 40px rgba(0,0,0,.65)) drop-shadow(0 0 18px rgba(187,208,10,.35))}
 .ob-hub:focus-visible,.ob-shuttle:focus-visible{outline:none}
 .ob-lbl{position:absolute;left:50%;top:100%;translate:-50% 0;margin-top:12px;white-space:nowrap;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;text-align:center;opacity:0;transition:opacity .25s;text-shadow:0 1px 10px #000;pointer-events:none}
@@ -277,7 +284,7 @@ canvas#gl.earth-link{cursor:pointer}
     <p>Pick the transfer shuttle or the main base</p>
   </div>
   <button class="ob-hub" id="obHub" type="button" aria-label="Main base: watch the shuttle dock">
-    <img src="assets/hub.webp" alt="" width="1341" height="394"><span class="ob-lbl">Main base<small>Watch the docking</small></span>
+    <span class="hub-stage"><img src="assets/hub.webp" alt="" width="1341" height="394"><canvas class="hub3d" aria-hidden="true"></canvas></span><span class="ob-lbl">Main base<small>Watch the docking</small></span>
   </button>
   <button class="ob-shuttle" id="obShuttle" type="button" aria-label="Transfer shuttle: watch the flight">
     <img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
@@ -742,9 +749,37 @@ function orbitTargets(){
 let camTw=null;
 function slideCam(x,y,f,dur){ camTw={x0:camOffX,y0:camOffY,f0:camFar,x,y,f,t0:performance.now(),dur:reduce?1:dur}; offXT=x; offYT=y; farT=f; }
 const SLIDE=1300, EASE='cubic-bezier(.65,0,.35,1)';
+// 3D main base: the team's Fusion model (assets/hub.glb), loaded the first time the solution view opens
+// and drawn only while it is on screen; it turns slowly, like the Earth
+const hubCv=obHub.querySelector('.hub3d'); let hub3=null, hubLoading=null;
+function ensureHub3d(){
+  if(hubLoading) return hubLoading;
+  hubLoading=import('./assets/hub3d.js').then(({loadHub})=>{
+    const r=new THREE.WebGLRenderer({canvas:hubCv,antialias:true,alpha:true});
+    r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.92;
+    const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(20,2.6,.05,50), h=loadHub(r);
+    sc.add(h.group); h.spin.rotation.y=.3;
+    return h.ready.then(()=>{ hub3={r,sc,cam,h,w:0,hh:0}; sizeHub(); r.render(sc,cam); obHub.classList.add('is3d'); });
+  }).catch(e=>{ console.warn('3D base unavailable, keeping the image',e); });
+  return hubLoading;
+}
+function sizeHub(){
+  if(!hub3) return; const w=hubCv.clientWidth, h=hubCv.clientHeight; if(!w||!h) return;
+  if(w===hub3.w && h===hub3.hh) return; hub3.w=w; hub3.hh=h;
+  hub3.r.setPixelRatio(Math.min(devicePixelRatio,2)); hub3.r.setSize(w,h,false);
+  const a=w/h, el=14*Math.PI/180, t=Math.tan(10*Math.PI/180);
+  const D=Math.max(1.03/(t*a), .5/t);   // fit the ring's width, and its height
+  hub3.cam.aspect=a; hub3.cam.position.set(0,Math.sin(el)*D,Math.cos(el)*D); hub3.cam.lookAt(0,-.02,0); hub3.cam.updateProjectionMatrix();
+}
+function drawHub(dt){
+  if(!hub3) return; sizeHub();
+  if(!paused) hub3.h.spin.rotation.y+=dt*.06;
+  hub3.r.render(hub3.sc,hub3.cam);
+}
 let orbitAnims=[];
 function openOrbit(){
   if(state!=='hero') return;
+  ensureHub3d();
   orbitAnims.forEach(a=>a.cancel()); orbitAnims=[];
   const from=hubMini.querySelector('img').getBoundingClientRect();
   state='orbit'; orbitTargets(); slideCam(offXT,offYT,farT,SLIDE); hoverTo=-1;
@@ -788,6 +823,7 @@ function orbitFilm(key, btn){
   playCine(key,()=>{ state='orbit'; orbitEl.classList.add('show'); btn.focus({preventScroll:true}); });
 }
 hubMini.addEventListener('click',openOrbit);
+hubMini.addEventListener('pointerenter',ensureHub3d,{once:true});
 obBack.addEventListener('click',closeOrbit);
 obHub.addEventListener('click',()=>orbitFilm('hub',obHub));
 obShuttle.addEventListener('click',()=>orbitFilm('shuttle',obShuttle));
@@ -889,6 +925,7 @@ function frame(now){
   if(state==='exiting' && anim && anim.swapped) barI.style.width='0%';
 
   if(GL) renderer.render(scene,camera);
+  if(state==='orbit' || state==='closing') drawHub(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
