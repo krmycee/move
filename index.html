@@ -106,6 +106,7 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .load{width:140px;height:2px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;transition:opacity .6s}
 .load i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s ease}
 .load.done{opacity:0}
+.boot-err{position:absolute;left:24px;right:24px;bottom:32px;margin:0;font:12px/1.5 ui-monospace,Menlo,monospace;color:rgba(255,255,255,.6);text-align:center;word-break:break-word}
 .enter{display:inline-flex;align-items:center;gap:10px}
 .enter svg{width:13px;height:13px}
 .cine-skip:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
@@ -325,7 +326,17 @@ canvas#gl.earth-link{cursor:pointer}
   </div>
 </div>
 
-<div class="boot" id="boot" aria-hidden="true"><div class="load"><i id="loadBar"></i></div></div>
+<div class="boot" id="boot" aria-hidden="true"><div class="load"><i id="loadBar"></i></div><p class="boot-err" id="bootErr" hidden></p></div>
+<script>
+// if the page's main script fails in some browser, say so on the loading screen instead of hanging silently
+(function(){
+  var errs=[], box=document.getElementById('bootErr');
+  function show(){ if(!errs.length) return; box.hidden=false; box.textContent='Something went wrong while loading. ('+errs.slice(0,3).join(' | ')+') '+navigator.userAgent.replace(/^Mozilla\/5\.0 /,''); }
+  addEventListener('error',function(e){ errs.push((e.message||(e.target&&e.target.src)||'error')+(e.lineno?' @'+e.lineno+':'+e.colno:'')); },true);
+  addEventListener('unhandledrejection',function(e){ errs.push('promise: '+(e.reason&&(e.reason.message||e.reason))); });
+  setTimeout(function(){ var b=document.getElementById('boot'); if(b && !b.classList.contains('gone')){ if(!errs.length) errs.push('the main script did not start'); show(); } },15000);
+})();
+</script>
 
 <div class="intro gone" id="intro">
   <div class="in">
