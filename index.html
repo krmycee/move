@@ -779,7 +779,11 @@ const M3D={
 M3D.mini={...M3D.shuttle, btn:hubMini, cv:hubMini.querySelector('.sh3d')};
 let SH_D=2.85, SH_RZ=-20, m3T=0;
 const m3Loading={};
+// phones and tablets keep the render images: three extra WebGL scenes with glass and reflections
+// can push mobile browsers (iOS Safari above all) past their memory limit and reload the page
+const ALLOW3D = !matchMedia('(pointer: coarse)').matches && (navigator.deviceMemory||8) >= 4;
 function ensure3d(key){
+  if(!ALLOW3D) return Promise.resolve();
   if(m3Loading[key]) return m3Loading[key];
   const c=M3D[key];
   return m3Loading[key]=import('./assets/hub3d.js').then(mod=>{
