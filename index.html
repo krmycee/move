@@ -263,7 +263,7 @@ canvas#gl.earth-link{cursor:pointer}
     <svg class="i-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>
   </button>
   <button class="hubmini" id="hubMini" type="button" aria-label="Open the MOVE solution: the transfer shuttle and the main base">
-    <span class="sh-stage"><img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><canvas class="sh3d" aria-hidden="true"></canvas></span><span class="tip">The MOVE shuttle</span>
+    <span class="sh-stage"><img src="assets/shuttle-ks.webp" alt="" width="1389" height="467"><canvas class="sh3d" aria-hidden="true"></canvas></span><span class="tip">The MOVE shuttle</span>
   </button>
   <div class="panel">
     <div class="row" id="row">
@@ -295,7 +295,7 @@ canvas#gl.earth-link{cursor:pointer}
     <span class="hub-stage"><img src="assets/hub.webp" alt="" width="1341" height="394"><canvas class="hub3d" aria-hidden="true"></canvas></span><span class="ob-lbl">Main base<small>Watch the docking</small></span>
   </button>
   <button class="ob-shuttle" id="obShuttle" type="button" aria-label="Transfer shuttle: watch the flight">
-    <span class="sh-stage"><img src="assets/shuttle-diag.webp" alt="" width="1389" height="472"><canvas class="sh3d" aria-hidden="true"></canvas></span><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
+    <span class="sh-stage"><img src="assets/shuttle-ks.webp" alt="" width="1389" height="467"><canvas class="sh3d" aria-hidden="true"></canvas></span><span class="ob-lbl">Transfer shuttle<small>Watch the flight</small></span>
   </button>
   <button class="ob-back" id="obBack" type="button">Back to the map</button>
 </div>
@@ -797,7 +797,7 @@ function ensure3d(key){
   if(!ALLOW3D) return Promise.resolve();
   if(m3Loading[key]) return m3Loading[key];
   const c=M3D[key];
-  return m3Loading[key]=import('./assets/hub3d.js').then(mod=>{
+  return m3Loading[key]=import('./assets/hub3d.js?v=3').then(mod=>{
     const r=new THREE.WebGLRenderer({canvas:c.cv,antialias:true,alpha:true});
     r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.92;
     const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(c.fov,2,.05,50), m=mod[c.fn](r);
