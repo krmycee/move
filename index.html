@@ -740,12 +740,14 @@ $('#enter').addEventListener('click',()=>{
 function startFilm(){
   $('#boot').classList.add('gone'); state='story';
   playCine('intro', showStart);
+  // load the corner shuttle's 3D model while the intro film plays, so the map opens with the model, not the render
+  setTimeout(()=>ensure3d('mini'), 1500);
 }
 // solution film: add video/shuttle.mp4 (and its lines below) and the button appears by itself
 // solution films: the shuttle's flight and the docking at the main base (swap the files in video/ to update them)
 CINE.shuttle = {src:'video/shuttle-launch.mp4?v=7', label:'Passengers board the MOVE transfer shuttle, stow their luggage and strap in; the shuttle is lowered into the launch silo, electromagnetic coils charge and a telescopic piston fires it out of the ground like an arrow, its engine ignites and it heads through orbit toward the ring-shaped main base', skip:'Back',
   hud:[0,.5], hudAt:29.5,   // the journey readout comes in once the shuttle is in orbit
-  lines:[[0.6,4.6,'Boarding at the departure hub.'],[5.2,9.2,'Luggage stowed, everyone strapped in.'],[10.4,14.6,'Lift-off.'],[19.2,23.6,'On to the main base in low Earth orbit.']]};
+  lines:[[0.6,4.6,'Boarding at the departure hub.'],[5.2,9.2,'Luggage stowed, everyone strapped in.'],[10.8,14.6,'Lowered into the launch silo.'],[20.0,24.2,'The piston fires the shuttle out like an arrow.'],[25.0,28.8,'Engine ignition, climbing out.'],[30.4,34.4,'On to the main base in low Earth orbit.']]};
 CINE.hub = {src:'video/hub-docking.mp4', label:'The shuttle turns upright and docks at the ring-shaped MOVE main base', skip:'Back', hud:[.5,1],
   lines:[[0.5,4.6,'Approaching the main base.'],[6.0,9.6,'Docked. Safe until the season passes.']]};
 // journey readout over the solution film (fictional values: about 4 minutes from departure hub to main base)
@@ -886,6 +888,7 @@ $('#replay').addEventListener('click',()=>{
 function showStart(){
   homeView(); look=0; easeLook(); state='intro'; introShown=true;
   $('#intro').classList.remove('gone');
+  ensure3d('mini'); ensure3dAll();   // the solution view's models too, before anyone opens it
   if(!enterBtn.disabled) enterBtn.focus({preventScroll:true});
 }
 
