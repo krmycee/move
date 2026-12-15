@@ -740,12 +740,14 @@ $('#enter').addEventListener('click',()=>{
 function startFilm(){
   $('#boot').classList.add('gone'); state='story';
   playCine('intro', showStart);
+  // load the corner shuttle's 3D model while the intro film plays, so the map opens with the model, not the render
+  setTimeout(()=>ensure3d('mini'), 1500);
 }
 // solution film: add video/shuttle.mp4 (and its lines below) and the button appears by itself
 // solution films: the shuttle's flight and the docking at the main base (swap the files in video/ to update them)
 CINE.shuttle = {src:'video/shuttle-launch.mp4?v=7', label:'Passengers board the MOVE transfer shuttle, stow their luggage and strap in; the shuttle is lowered into the launch silo, electromagnetic coils charge and a telescopic piston fires it out of the ground like an arrow, its engine ignites and it heads through orbit toward the ring-shaped main base', skip:'Back',
   hud:[0,.5], hudAt:29.5,   // the journey readout comes in once the shuttle is in orbit
-  lines:[[0.6,4.6,'Boarding at the departure hub.'],[5.2,9.2,'Luggage stowed, everyone strapped in.'],[10.4,14.6,'Lift-off.'],[19.2,23.6,'On to the main base in low Earth orbit.']]};
+  lines:[[0.6,4.6,'Boarding at the departure hub.'],[5.2,9.2,'Luggage stowed, everyone strapped in.'],[10.8,14.6,'Lowered into the launch silo.'],[20.0,24.2,'The piston fires the shuttle out like an arrow.'],[25.0,28.8,'Engine ignition, climbing out.'],[30.4,34.4,'On to the main base in low Earth orbit.']]};
 CINE.hub = {src:'video/hub-docking.mp4', label:'The shuttle turns upright and docks at the ring-shaped MOVE main base', skip:'Back', hud:[.5,1],
   lines:[[0.5,4.6,'Approaching the main base.'],[6.0,9.6,'Docked. Safe until the season passes.']]};
 // journey readout over the solution film (fictional values: about 4 minutes from departure hub to main base)
@@ -819,7 +821,7 @@ function draw3d(dt,keys){
 let orbitAnims=[];
 function openOrbit(){
   if(state!=='hero') return;
-  ensure3dAll();
+  ensure3dAll(); prefetchFilm('shuttle'); prefetchFilm('hub');
   orbitAnims.forEach(a=>a.cancel()); orbitAnims=[];
   const from=hubMini.querySelector('img').getBoundingClientRect();
   state='orbit'; orbitTargets(); slideCam(offXT,offYT,farT,SLIDE); hoverTo=-1;
@@ -857,10 +859,51 @@ function closeOrbit(){
     state='hero'; hubMini.focus({preventScroll:true});
   });
 }
+// solution films are fetched whole once the orbit view opens, so a click starts them at once (no black wait)
+const filmBlob={};
+function prefetchFilm(key){
+  if(filmBlob[key]) return filmBlob[key];
+  return filmBlob[key]=fetch(CINE[key].src).then(r=>r.ok?r.blob():Promise.reject(r.status))
+    .then(b=>{ CINE[key].src=URL.createObjectURL(b); })
+    .catch(e=>{ console.warn('film prefetch failed, streaming instead',key,e); });
+}
+// clicking the shuttle or the base flies into it: it slides to the middle and grows while the rest
+// slides away, then the film fades in over it. Coming back plays the same move in reverse.
+let filmAnims=[];
+function flyInto(btn){
+  const r=btn.getBoundingClientRect(), W=innerWidth, H=innerHeight;
+  const dx=W/2-(r.left+r.width/2), dy=H/2-(r.top+r.height/2), sc=Math.max(W/r.width, H/r.height)*1.15;
+  return `translate(${dx}px,${dy}px) scale(${sc})`;
+}
 function orbitFilm(key, btn){
   if(state!=='orbit') return;
-  state='orbitfilm'; orbitEl.classList.remove('show');
-  playCine(key,()=>{ state='orbit'; orbitEl.classList.add('show'); btn.focus({preventScroll:true}); });
+  state='orbitfilm';
+  canvas.classList.remove('earth-link'); earthTip.classList.remove('show');
+  orbitAnims.forEach(a=>a.cancel()); orbitAnims=[]; filmAnims.forEach(a=>a.cancel()); filmAnims=[];
+  const other = btn===obShuttle? obHub : obShuttle, d=reduce?1:1100, ease='cubic-bezier(.55,0,.25,1)', opt={duration:d,easing:ease,fill:'forwards'};
+  const fly=btn.animate([{transform:'none',opacity:1},{transform:flyInto(btn),opacity:1,offset:.75},{transform:flyInto(btn),opacity:.0}],opt);
+  filmAnims.push(fly);
+  filmAnims.push(other.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${other===obHub?'':'-'}30vw)`}],{...opt,duration:d*.7}));
+  filmAnims.push($('.orbit-head').animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(40px)'}],{...opt,duration:d*.5}));
+  filmAnims.push(obBack.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(40px)'}],{...opt,duration:d*.5}));
+  // start the film while the object is still growing, so it is moving by the time it fades in
+  const ready=Promise.race([prefetchFilm(key), new Promise(r=>setTimeout(r,2500))]);
+  Promise.all([ready, new Promise(r=>setTimeout(r,d*.55))]).then(()=>{
+    if(state!=='orbitfilm') return;
+    playCine(key,()=>flyBack(btn));
+    fly.finished.then(()=>{ if(state==='orbitfilm') orbitEl.classList.remove('show'); });
+  });
+}
+function flyBack(btn){
+  state='orbit'; orbitEl.style.transition='none'; orbitEl.classList.add('show');
+  requestAnimationFrame(()=>{ orbitEl.style.transition=''; });
+  filmAnims.forEach(a=>a.cancel()); filmAnims=[];
+  const other = btn===obShuttle? obHub : obShuttle, d=reduce?1:1100, ease='cubic-bezier(.25,0,.35,1)', opt={duration:d,easing:ease};
+  orbitAnims.push(btn.animate([{transform:flyInto(btn),opacity:0},{transform:flyInto(btn),opacity:1,offset:.2},{transform:'none',opacity:1}],opt));
+  orbitAnims.push(other.animate([{opacity:0,transform:`translateX(${other===obHub?'':'-'}30vw)`},{opacity:1,transform:'none'}],{...opt,delay:d*.3,fill:'backwards'}));
+  orbitAnims.push($('.orbit-head').animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{...opt,duration:d*.7,delay:d*.4,fill:'backwards'}));
+  orbitAnims.push(obBack.animate([{opacity:0,transform:'translateY(40px)'},{opacity:1,transform:'none'}],{...opt,duration:d*.7,delay:d*.4,fill:'backwards'}));
+  setTimeout(()=>btn.focus({preventScroll:true}),d);
 }
 hubMini.addEventListener('click',openOrbit);
 hubMini.addEventListener('pointerenter',ensure3dAll,{once:true});
@@ -886,6 +929,7 @@ $('#replay').addEventListener('click',()=>{
 function showStart(){
   homeView(); look=0; easeLook(); state='intro'; introShown=true;
   $('#intro').classList.remove('gone');
+  ensure3d('mini'); ensure3dAll();   // the solution view's models too, before anyone opens it
   if(!enterBtn.disabled) enterBtn.focus({preventScroll:true});
 }
 
