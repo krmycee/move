@@ -745,9 +745,9 @@ function startFilm(){
 }
 // solution film: add video/shuttle.mp4 (and its lines below) and the button appears by itself
 // solution films: the shuttle's flight and the docking at the main base (swap the files in video/ to update them)
-CINE.shuttle = {src:'video/shuttle-launch.mp4?v=8', label:'Passengers board the MOVE transfer shuttle, stow their luggage and strap in; the shuttle is lowered into the launch silo, electromagnetic coils charge and a telescopic piston fires it out of the ground like an arrow, its engine ignites and it heads through orbit toward the ring-shaped main base', skip:'Back',
-  hud:[0,.5], hudAt:28.1,   // the journey readout comes in once the shuttle is in orbit
-  lines:[[0.4,4.4,'Boarding at the departure hub.'],[4.9,8.6,'Luggage stowed, everyone strapped in.'],[9.4,13.2,'Lowered into the launch silo.'],[18.6,22.8,'The piston fires the shuttle out like an arrow.'],[23.6,27.4,'Engine ignition, climbing out.'],[29.0,33.0,'On to the main base in low Earth orbit.']]};
+CINE.shuttle = {src:'video/shuttle-launch.mp4?v=9', label:'A passenger boards the MOVE transfer shuttle with the self-rolling nest suitcase, stows it with a tap on the span watch, closes the visor of the sealed helmet, and the trinity seats recline for launch; the shuttle is lowered into the launch silo, electromagnetic coils charge and a telescopic piston fires it out of the ground like an arrow, its engine ignites and it heads through orbit toward the ring-shaped main base', skip:'Back',
+  hud:[0,.5], hudAt:33.5,   // the journey readout comes in once the shuttle is in orbit
+  lines:[[0.4,3.5,'nest. The suitcase that rolls along.'],[4.2,7.2,'span. One tap stows the luggage.'],[7.9,10.1,'sealed. Visor closed for the flight.'],[10.7,14.1,'trinity. Seats recline for launch.'],[14.9,18.6,'Lowered into the launch silo.'],[24.1,28.2,'The piston fires the shuttle out like an arrow.'],[29.1,32.8,'Engine ignition, climbing out.'],[34.4,38.4,'On to the main base in low Earth orbit.']]};
 CINE.hub = {src:'video/hub-docking.mp4?v=3', label:'The shuttle flies on through orbit, slides upright into the dock of the ring-shaped MOVE main base, and passengers walk out into its glass corridor', skip:'Back',
   hud:[.5,1], hudEnd:9.2,   // the journey readout ends once the shuttle is docked
   lines:[[0.5,4.4,'Approaching the main base.'],[5.4,8.9,'Sliding into the dock.'],[10.0,13.6,'Welcome aboard. Safe until the season passes.']]};
