@@ -16,7 +16,8 @@
 <link rel="preload" href="assets/ortaen-v2.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,200..900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="modulepreload" href="assets/three.module.min.js">
 <style>
 @font-face{font-family:'Ortaen';src:url('assets/ortaen-v2.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
 :root{--lime:#BBD00A;--ink:#05080f;--fg:#e9ecf2;--mut:rgba(233,236,242,.7);--line:rgba(255,255,255,.16);--panel:rgba(10,14,24,.62);--edge:clamp(16px,3vw,40px);--top:clamp(14px,2.6vw,32px);--logo:clamp(54px,6vw,84px);--ease:cubic-bezier(.2,.7,.2,1)}
@@ -88,6 +89,8 @@ body.nogl canvas#gl,body.nogl .marks,body.nogl .pause{display:none}
 .intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:24px var(--edge);background:radial-gradient(ellipse at center,rgba(5,8,15,.5),rgba(5,8,15,.86) 72%);transition:opacity 1.1s ease,visibility 1.1s}
 .boot{position:fixed;inset:0;z-index:12;display:grid;place-items:center;background:var(--ink);transition:opacity .6s ease,visibility .6s}
 .boot.gone{opacity:0;visibility:hidden}
+.boot-logo{position:absolute;left:50%;top:50%;width:84px;transform:translate(-50%,calc(-100% - 26px));animation:bootlogo 1.6s ease-in-out infinite alternate}
+@keyframes bootlogo{from{opacity:.55}to{opacity:1}}
 .cine-sound{position:absolute;left:var(--edge);top:var(--top);min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(5,8,15,.45);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--fg);font:inherit;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:border-color .2s,transform .2s var(--ease),opacity .3s}
 .cine-sound svg{width:16px;height:16px}
 .cine-sound:hover{border-color:var(--lime)}
@@ -302,6 +305,14 @@ canvas#gl.earth-link{cursor:pointer}
 
 <div class="cine" id="cine" aria-hidden="true">
   <video id="cineV" playsinline preload="auto"></video>
+  <script>
+  // phones get the lighter opening film; it starts loading here, before the main script
+  window.MOVE_PHONE=matchMedia('(pointer: coarse)').matches;
+  window.MOVE_INTRO=window.MOVE_PHONE?'video/intro-v6-phone.mp4':'video/intro-v6.mp4';
+  (function(v){ v.src=window.MOVE_INTRO;
+    if(window.MOVE_PHONE){ v.muted=true; var p=v.play(); if(p) p.catch(function(){}); }   // a silent play() is what makes phones fetch the film
+  })(document.getElementById('cineV'));
+  </script>
   <p class="line" id="cineLine" aria-live="polite"></p>
   <button class="cine-sound" id="cineSound" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5c1 .7 1.5 1.5 1.5 2.5s-.5 1.8-1.5 2.5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>Sound on</button>
   <button class="cine-skip" id="cineSkip" type="button">Skip intro</button>
@@ -326,7 +337,7 @@ canvas#gl.earth-link{cursor:pointer}
   </div>
 </div>
 
-<div class="boot" id="boot" aria-hidden="true"><div class="load"><i id="loadBar"></i></div><p class="boot-err" id="bootErr" hidden></p></div>
+<div class="boot" id="boot" aria-hidden="true"><svg class="boot-logo" viewBox="0 0 88 66"><use href="#logoShape"/></svg><div class="load"><i id="loadBar"></i></div><p class="boot-err" id="bootErr" hidden></p></div>
 <script>
 // if the page's main script fails in some browser, say so on the loading screen instead of hanging silently
 (function(){
@@ -427,10 +438,17 @@ function loadTick(){
 manager.onProgress = (u,l,t)=>{ texP=l/t; loadTick(); };
 manager.onLoad = ()=>{ texP=1; texDone=true; loadTick(); };
 
-const tNight = loader.load('assets/earth-night.jpg');
-const tWater = loader.load('assets/earth-water.jpg');
-const tBump  = loader.load('assets/earth-bump.jpg');
-const tCloud = loader.load('assets/earth-clouds.png');
+// the globe is hidden behind the opening film: its pictures (2 MB) load once the film is running, not before it
+const texQueue=[];
+function lateTexture(url){ const t=new THREE.Texture(); texQueue.push(()=>loader.load(url,x=>{ t.image=x.image; t.needsUpdate=true; })); return t; }
+function loadTextures(){ while(texQueue.length) texQueue.shift()(); }
+const tNight = lateTexture('assets/earth-night.jpg');
+const tWater = lateTexture('assets/earth-water.jpg');
+const tBump  = lateTexture('assets/earth-bump.jpg');
+const tCloud = lateTexture('assets/earth-clouds.png');
+$('#cineV').addEventListener('timeupdate',()=>setTimeout(loadTextures,1200),{once:true});
+setTimeout(loadTextures,5000);
+if(location.hash==='#endframe') loadTextures();
 for (const t of [tNight,tCloud]) { t.colorSpace = THREE.SRGBColorSpace; }
 for (const t of [tNight,tWater,tBump,tCloud]) t.anisotropy = GL ? renderer.capabilities.getMaxAnisotropy() : 1;
 
@@ -655,16 +673,18 @@ back.addEventListener('click',exitDive);
 // ---------- full-screen intro film ----------
 const CINE = {
   // lines: [from s, to s, text]
-  intro:  {src:'video/intro-v6.mp4', label:'İzmir, 2085: a seasonal relocation notice, a planned departure by transfer shuttle to the orbital main base, three months away from home', skip:'Skip intro',
+  intro:  {src:window.MOVE_INTRO, label:'İzmir, 2085: a seasonal relocation notice, a planned departure by transfer shuttle to the orbital main base, three months away from home', skip:'Skip intro',
            lines:[]},   // the film carries its own on-screen text
 };
 const cine=$('#cine'), cineV=$('#cineV'), cineLine=$('#cineLine'), cineSkip=$('#cineSkip'), cineBar=$('#cineBar');
-cineV.preload='auto'; cineV.src=CINE.intro.src;
 const filmReady=()=>{ filmP=1; filmDone=true; loadTick(); };
-cineV.addEventListener('canplaythrough',filmReady,{once:true});
+// start as soon as the first seconds can play; the rest streams while it runs. Phones do not preload
+// video before play() is called, so there the film starts at once instead of waiting for an event
+cineV.addEventListener('canplay',filmReady,{once:true});
+if(cineV.readyState>=3) setTimeout(filmReady,0);
 cineV.addEventListener('progress',()=>{ try{ if(cineV.duration && cineV.buffered.length){ filmP=Math.min(1,cineV.buffered.end(cineV.buffered.length-1)/cineV.duration); loadTick(); } }catch(e){} });
 cineV.addEventListener('error',filmReady,{once:true});
-setTimeout(filmReady,12000);   // slow connection: don't hold the start button forever
+setTimeout(filmReady, window.MOVE_PHONE?0:2500);
 let cineDone=null, cineCfg=null;
 function playCine(key, onDone){
   cineCfg=CINE[key]; cineDone=onDone;
@@ -738,7 +758,9 @@ $('#enter').addEventListener('click',()=>{
 
 // first thing on the site: the film; when it ends the start screen appears over the globe it lands on
 function startFilm(){
-  $('#boot').classList.add('gone'); state='story';
+  state='story';
+  const open=()=>$('#boot').classList.add('gone');
+  cineV.addEventListener('timeupdate',open,{once:true}); setTimeout(open,3000);
   playCine('intro', showStart);
   // load the corner shuttle's 3D model while the intro film plays, so the map opens with the model, not the render
   setTimeout(()=>ensure3d('mini'), 1500);
@@ -748,9 +770,9 @@ function startFilm(){
 CINE.shuttle = {src:'video/shuttle-launch.mp4?v=9', label:'A passenger boards the MOVE transfer shuttle with the self-rolling nest suitcase, stows it with a tap on the span watch, closes the visor of the sealed helmet, and the trinity seats recline for launch; the shuttle is lowered into the launch silo, electromagnetic coils charge and a telescopic piston fires it out of the ground like an arrow, its engine ignites and it heads through orbit toward the ring-shaped main base', skip:'Back',
   hud:[0,.5], hudAt:33.5,   // the journey readout comes in once the shuttle is in orbit
   lines:[[0.4,3.5,'nest. The suitcase that rolls along.'],[4.2,7.2,'span. One tap stows the luggage.'],[7.9,10.1,'sealed. Visor closed for the flight.'],[10.7,14.1,'trinity. Seats recline for launch.'],[14.9,18.6,'Lowered into the launch silo.'],[24.1,28.2,'The piston fires the shuttle out like an arrow.'],[29.1,32.8,'Engine ignition, climbing out.'],[34.4,38.4,'On to the main base in low Earth orbit.']]};
-CINE.hub = {src:'video/hub-docking.mp4?v=5', label:'The shuttle flies on through orbit and slides upright into the dock of the ring-shaped MOVE main base; the seats come upright, the helmet opens, a tap on the watch releases the suitcase, and it rolls beside its owner through the glass corridor to the sleep capsule', skip:'Back',
-  hud:[.5,1], hudEnd:9.2,   // the journey readout ends once the shuttle is docked
-  lines:[[0.5,4.4,'Approaching the main base.'],[5.4,8.9,'Sliding into the dock.'],[9.8,11.9,'trinity. Seats return upright.'],[12.4,14.7,'sealed. Visor opens on arrival.'],[15.1,17.4,'span. One tap releases the luggage.'],[17.9,20.0,'nest. It rolls along beside you.'],[20.8,23.2,'Sleep capsule. Lights dim for the night.']]};
+CINE.hub = {src:'video/hub-docking.mp4?v=6', label:'The shuttle flies on through orbit and slides upright into the dock of the ring-shaped MOVE main base; the scout inspection vehicle glides along the hull and scans it with a laser line; the seats come upright, the helmet opens, a tap on the watch releases the suitcase, and it rolls beside its owner through the glass corridor to the sleep capsule', skip:'Back',
+  hud:[.5,1], hudEnd:9,   // the journey readout ends once the shuttle is docked
+  lines:[[0.5,4.4,'Approaching the main base.'],[5.4,8.9,'Sliding into the dock.'],[10.0,13.7,'scout. Checks the hull for launch damage.'],[14.6,16.4,'trinity. Seats return upright.'],[16.9,19.2,'sealed. Visor opens on arrival.'],[19.6,21.9,'span. One tap releases the luggage.'],[22.4,24.5,'nest. It rolls along beside you.'],[25.3,27.7,'Sleep capsule. Lights dim for the night.']]};
 // journey readout over the solution film (fictional values: about 4 minutes from departure hub to main base)
 const hudEl={phase:[...document.querySelectorAll('.hud-phase li')], alt:$('#hudAlt'), spd:$('#hudSpd'), eta:$('#hudEta'), pct:$('#hudPct'), ring:$('#hudRing'), me:$('#hudMe'), arc:$('#hudArc')};
 const arcLen=hudEl.arc.getTotalLength(); hudEl.arc.style.strokeDasharray=arcLen; hudEl.arc.style.strokeDashoffset=arcLen;
@@ -863,6 +885,7 @@ function closeOrbit(){
 // solution films are fetched whole once the orbit view opens, so a click starts them at once (no black wait)
 const filmBlob={};
 function prefetchFilm(key){
+  if(window.MOVE_PHONE) return Promise.resolve();   // phones stream the film instead of fetching both whole (21 MB)
   if(filmBlob[key]) return filmBlob[key];
   return filmBlob[key]=fetch(CINE[key].src).then(r=>r.ok?r.blob():Promise.reject(r.status))
     .then(b=>{ CINE[key].src=URL.createObjectURL(b); })
@@ -928,7 +951,7 @@ $('#replay').addEventListener('click',()=>{
   playCine('intro', showStart);
 });
 function showStart(){
-  homeView(); look=0; easeLook(); state='intro'; introShown=true;
+  loadTextures(); homeView(); look=0; easeLook(); state='intro'; introShown=true;
   $('#intro').classList.remove('gone');
   ensure3d('mini'); ensure3dAll();   // the solution view's models too, before anyone opens it
   if(!enterBtn.disabled) enterBtn.focus({preventScroll:true});
